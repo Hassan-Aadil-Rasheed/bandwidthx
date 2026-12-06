@@ -137,14 +137,39 @@
       $("device-list").textContent = "Device view unavailable. Check the local API connection.";
       throw error;
     }
+    renderDevices(data);
+  }
+
+  async function scanDevices() {
+    const button = $("scan-devices-button");
+    button.disabled = true;
+    button.textContent = "Scanning…";
+    $("scan-result").textContent = "Pinging each address on this Wi-Fi subnet once…";
+    try {
+      const data = await request("/api/devices/scan", {});
+      renderDevices(data);
+    } catch (error) {
+      $("scan-result").textContent = `Scan failed: ${error.message}`;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Scan Wi-Fi";
+    }
+  }
+  $("scan-devices-button").addEventListener("click", scanDevices);
+
+  function renderDevices(data) {
     $("device-list").classList.remove("is-loading");
     $("neighbor-count").classList.remove("is-loading");
     const list = $("device-list");
     list.replaceChildren();
     $("device-note").textContent = data.observation_source === "windows_neighbor_cache"
-      ? "Read-only view from this computer's network cache. It may miss devices and cannot prove who is on Wi-Fi."
+      ? "From this computer's network cache. Scan Wi-Fi pings each address on your subnet once so quiet devices show up. It cannot prove who owns a device."
       : "Network observation is unavailable on this computer. Virtual test agents are listed below.";
-    const kindLabel = { self: "This laptop", gateway: "Gateway", neighbor: "LAN address", virtual: "Virtual agent" };
+    if (data.last_scan) {
+      const lan = data.devices.filter((d) => d.kind === "neighbor").length;
+      $("scan-result").textContent = `Last scan probed ${data.last_scan.probed} addresses · ${lan} other device${lan === 1 ? "" : "s"} on the LAN`;
+    }
+    const kindLabel = { self: "This laptop", gateway: "Gateway", neighbor: "LAN device", virtual: "Virtual agent" };
     for (const device of data.devices) {
       const row = document.createElement("div");
       row.className = `device-row device-${device.kind || "other"}`;
@@ -170,7 +195,7 @@
     $("neighbor-count").textContent = `${neighbors.length} observed`;
     $("neighbor-addresses").textContent = neighbors.length
       ? neighbors.map((device) => device.address).join(" · ")
-      : "No other address is currently in this laptop’s reachable-neighbor cache.";
+      : "No other device is in this laptop’s neighbor cache yet. Use Scan Wi-Fi on the Devices page.";
   }
 
   async function loadPricing() {
@@ -653,7 +678,7 @@
   const routeIntro = {
     overview: ["Overview", "Live laptop traffic, the bandwidth market and usage accounting at a glance."],
     network: ["Live network", "What this laptop is receiving and sending, from real adapter counters."],
-    devices: ["Devices", "Addresses this laptop has recently observed on the local network, plus the virtual test agents."],
+    devices: ["Devices", "Devices on this Wi-Fi from the laptop's network cache and an optional scan, plus the virtual test agents."],
     market: ["Market", "Set bids, clear rounds and measure how the agents share extra bandwidth above a baseline."],
     payments: ["Payments", "Price per GB, local usage quotes, the Hedera Testnet wallet and confirmed settlement, kept separate."],
     policies: ["Guardrails", "The baseline, caps and budgets every market round must respect."]

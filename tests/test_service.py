@@ -188,6 +188,28 @@ class HTTPTests(unittest.TestCase):
             self.request_json("/api/pricing", {"price_per_gb": -1})
         self.assertEqual(invalid.exception.code, 400)
 
+    def test_device_scan_runs_on_post_and_rejects_cross_origin(self):
+        class StubNetwork:
+            last_scan = None
+
+            def scan(self):
+                self.last_scan = {"probed": 253, "found": 1}
+                return {"devices": [{"name": "LAN device", "address": "192.168.1.20",
+                                     "status": "answered scan", "kind": "neighbor"}],
+                        "source": "windows_neighbor_cache", "complete_client_list": False}
+
+        original = self.server.network
+        self.server.network = StubNetwork()
+        try:
+            result = self.request_json("/api/devices/scan", {})
+            self.assertEqual(result["last_scan"], {"probed": 253, "found": 1})
+            self.assertIn("192.168.1.20", [device.get("address") for device in result["devices"]])
+            with self.assertRaises(HTTPError) as blocked:
+                self.request_json("/api/devices/scan", {}, origin="https://evil.example")
+            self.assertEqual(blocked.exception.code, 403)
+        finally:
+            self.server.network = original
+
     def test_ledger_and_settlements_expose_verified_pre_settlement_state(self):
         self.request_json("/api/reset", {})
         self.request_json("/api/round", {"meeting_active": True, "meeting_price": 6, "download_price": 2})

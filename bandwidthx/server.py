@@ -6,6 +6,7 @@ must not be exposed to a network or connected to a traffic controller.
 
 import argparse
 import json
+import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -114,6 +115,14 @@ class MarketHandler(BaseHTTPRequestHandler):
         port = self.server.server_port
         return origin in (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
 
+    def _devices(self, observed: dict) -> dict:
+        snapshot = self.server.market.snapshot()
+        return {"devices": observed["devices"] + [
+            {"name": "Meeting agent", "status": "signed bid received" if "meeting" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
+            {"name": "Download agent", "status": "signed bid received" if "download" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
+        ], "router_clients_available": False, "observation_source": observed["source"],
+            "complete_client_list": False, "last_scan": self.server.network.last_scan}
+
     def do_GET(self) -> None:
         if self.server.hosted:
             self.server.market.expire_leases()
@@ -137,13 +146,7 @@ class MarketHandler(BaseHTTPRequestHandler):
             self._json(200, {"price_per_gb": self.server.store.price_per_gb(),
                              "unit": "test_credits", "payment_status": "demo_only"})
         elif path == "/api/devices":
-            snapshot = self.server.market.snapshot()
-            observed = self.server.network.snapshot()
-            self._json(200, {"devices": observed["devices"] + [
-                {"name": "Meeting agent", "status": "signed bid received" if "meeting" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
-                {"name": "Download agent", "status": "signed bid received" if "download" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
-            ], "router_clients_available": False, "observation_source": observed["source"],
-                             "complete_client_list": False})
+            self._json(200, self._devices(self.server.network.snapshot()))
         elif path == "/api/telemetry":
             self._json(200, self.server.telemetry.snapshot())
         elif path == "/api/integrations":
@@ -182,14 +185,14 @@ class MarketHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
-        if path not in ("/api/round", "/api/reset", "/api/agent/bid", "/api/auto/round", "/api/pricing", "/api/wallet"):
+        if path not in ("/api/round", "/api/reset", "/api/agent/bid", "/api/auto/round", "/api/pricing", "/api/wallet", "/api/devices/scan"):
             self._json(404, {"error": "not found"})
             return
         # Browser calls must be same-origin. This is a local demo safeguard,
         # not device authentication; real agents will need signed requests.
         if self.server.hosted:
             self.server.market.expire_leases()
-            if path in ("/api/agent/bid", "/api/wallet"):
+            if path in ("/api/agent/bid", "/api/wallet", "/api/devices/scan"):
                 self._json(403, {"error": "disabled in the hosted demo; run the app locally"})
                 return
         origin = self.headers.get("Origin")
@@ -233,6 +236,17 @@ class MarketHandler(BaseHTTPRequestHandler):
                 result = self.server.market.clear_auto_round(
                     meeting_active=data["meeting_active"], measurements=measurements
                 )
+            elif path == "/api/devices/scan":
+                if data:
+                    raise ValueError("scan takes no fields")
+                try:
+                    result = self._devices(self.server.network.scan())
+                except RuntimeError as exc:
+                    self._json(409, {"error": str(exc)})
+                    return
+                except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
+                    self._json(503, {"error": "network scan unavailable"})
+                    return
             elif path == "/api/reset":
                 if data:
                     raise ValueError("reset takes no fields")

@@ -53,7 +53,7 @@
       ];
       const neighbors = physical.filter((device) => device.kind === "neighbor");
       for (const [index, device] of neighbors.entries()) {
-        base.push({id: `peer:${device.address}`, kind: "neighbor", name: "Observed address", address: device.address,
+        base.push({id: `peer:${device.address}`, kind: "neighbor", name: device.name || "LAN device", address: device.address,
           x: mobile ? (neighbors.length === 1 ? 80 : 80 + (index % 2) * 180) : 105 + (index % 5) * 145,
           y: mobile ? (neighbors.length === 1 ? 415 : 545 + Math.floor(index / 2) * 120) : 325 + Math.floor(index / 5) * 120});
       }

@@ -43,13 +43,16 @@
     const data = await request("/api/devices");
     const list = $("device-list");
     list.replaceChildren();
+    $("device-note").textContent = data.observation_source === "windows_neighbor_cache"
+      ? "Read-only view from this computer's network cache. It may miss devices and cannot prove who is on Wi-Fi."
+      : "Network observation is unavailable on this computer. Virtual test agents are listed below.";
     for (const device of data.devices) {
       const row = document.createElement("div");
       row.className = "device-row";
       const name = document.createElement("strong");
       name.textContent = device.name;
       const status = document.createElement("span");
-      status.textContent = device.status;
+      status.textContent = device.address ? `${device.address} · ${device.status}` : device.status;
       row.append(name, status);
       list.append(row);
     }

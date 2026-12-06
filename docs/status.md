@@ -8,12 +8,13 @@
 - Real, rate-limited TCP test streams on loopback; measured sender and receiver throughput.
 - Ten-second lease expiry and automatic return to baseline in the local traffic lab.
 - SQLite lease, measurement, and hash-chained audit history. Settlement stays pending.
-- Device status distinguishes this computer from virtual agents. A saved per-GB lab usage rate and quotes are shown in the website, without collecting payment.
+- On Windows, the website passively shows this computer, its default gateway, and reachable addresses in the local neighbor cache, distinct from virtual agents. This is not a complete Wi-Fi client list. A saved per-GB lab usage rate and quotes are shown without collecting payment.
 - OpenWrt class-update plan and baseline restore commands can be generated offline; no router commands have run. A separate Hedera x402 test service returns HTTP 402 for its demo route and the official facilitator's testnet capability has been checked. No payment was submitted.
 
 ## Requires a controlled router test
 
 - The supplied photo identifies a ZTE ZXHN F670L GPON ONT, not a TP-Link router. Confirm its firmware and traffic path, or put a separate OpenWrt-capable gateway behind it for isolated testing.
+- Its local admin page responded to a read-only request, but no safe traffic-control API or admin access has been verified.
 - Implement and validate a bounded per-client controller for that router, with rollback and an emergency stop.
 - Measure throughput, latency, jitter, and loss for two real test clients before and after an allocation. The loopback lab currently measures throughput only.
 - Authenticate remote agents over TLS before binding the API beyond loopback.

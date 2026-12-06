@@ -15,6 +15,7 @@ from .lab import LabController, TrafficLab
 from .store import AuditStore
 from .auth import AgentAuth, AuthError
 from .payments import check_facilitator
+from .network import LocalNetworkObserver
 
 
 WEBSITE = Path(__file__).resolve().parent.parent / "website"
@@ -36,6 +37,7 @@ class MarketHTTPServer(ThreadingHTTPServer):
         self.store = AuditStore(store_path)
         self.auth = AgentAuth(key_path, nonce_store=self.store)
         self.market = MarketService(controller=self.lab_controller, store=self.store)
+        self.network = LocalNetworkObserver()
 
     def service_actions(self) -> None:
         self.market.expire_leases()
@@ -84,11 +86,12 @@ class MarketHandler(BaseHTTPRequestHandler):
                              "unit": "test_credits", "payment_status": "demo_only"})
         elif path == "/api/devices":
             snapshot = self.server.market.snapshot()
-            self._json(200, {"devices": [
-                {"name": "This computer", "status": "connected", "kind": "local_lab"},
+            observed = self.server.network.snapshot()
+            self._json(200, {"devices": observed["devices"] + [
                 {"name": "Meeting agent", "status": "signed bid received" if "meeting" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
                 {"name": "Download agent", "status": "signed bid received" if "download" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
-            ], "router_clients_available": False})
+            ], "router_clients_available": False, "observation_source": observed["source"],
+                             "complete_client_list": False})
         elif path == "/api/integrations":
             self._json(200, {
                 "router_connected": False, "hedera_facilitator": check_facilitator(),

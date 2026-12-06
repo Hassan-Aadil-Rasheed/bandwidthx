@@ -4,6 +4,8 @@
 
 The pictured gateway is a **ZTE ZXHN F670L GPON ONT**. It is not the TP-Link/OpenWrt router originally proposed. We have not verified OpenWrt support for this exact device or a safe per-client traffic-control API on its current firmware. Do not flash firmware or apply `tc` commands to it based on the generic OpenWrt plan. Keep the label photo out of any public repository or demo because it contains Wi-Fi credentials and device identifiers.
 
+A read-only HTTP request to this computer's default gateway returned the ZTE admin page. That only confirms local reachability; it does not provide a supported management API or authorize configuration changes. The website's passive Windows neighbor-cache view can show recently reachable LAN addresses, but it is not a router client list.
+
 The `bandwidthx.openwrt` module and `demo.router_plan` script generate candidate class-update commands only. They do not contact or configure this ZTE device. For a real test, use a separate confirmed OpenWrt gateway on the two test clients' traffic path, or obtain a documented management API for the ZTE from the network administrator/ISP.
 
 BandwidthX can only enforce a bandwidth allocation when the selected router is on the traffic path and exposes a safe, scriptable traffic-control interface. A brand name alone does not establish either condition.

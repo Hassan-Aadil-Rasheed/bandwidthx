@@ -146,7 +146,8 @@ class HTTPTests(unittest.TestCase):
     def test_devices_and_pricing_endpoints_label_demo_status(self):
         devices = self.request_json("/api/devices")
         self.assertFalse(devices["router_clients_available"])
-        self.assertEqual(devices["devices"][0]["status"], "connected")
+        self.assertFalse(devices["complete_client_list"])
+        self.assertIn("Meeting agent", [device["name"] for device in devices["devices"]])
         price = self.request_json("/api/pricing", {"price_per_gb": 4})
         self.assertEqual(price["price_per_gb"], 4)
         self.assertEqual(price["payment_status"], "demo_only")

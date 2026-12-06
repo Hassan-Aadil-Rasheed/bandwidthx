@@ -72,6 +72,12 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(readiness["eligible_leases"], 0)
         self.assertEqual(readiness["settled_leases"], 0)
         self.assertFalse(readiness["batching_active"])
+        ledger = store.ledger_summary()
+        self.assertTrue(ledger["audit_chain_valid"])
+        self.assertGreaterEqual(ledger["audit_event_count"], 2)
+        self.assertEqual(ledger["settled_revenue_tinybars"], 0)
+        self.assertEqual(ledger["operating_costs_tinybars"], 0)
+        self.assertFalse(ledger["counterparty_verified"])
         store.close()
 
 

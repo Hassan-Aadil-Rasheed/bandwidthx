@@ -2,7 +2,7 @@
 
 ## Working and checked locally
 
-- Interactive topology canvas on the live network route: selectable/draggable nodes, zoom/Fit controls, and animated markers driven by sampled laptop packet counters. It shows recently observed addresses but cannot attribute traffic to them or verify the route of individual packets.
+- Interactive topology canvas on the live network route: selectable/draggable nodes and zoom/Fit controls. It shows recently observed addresses but cannot attribute traffic to them or verify the route of individual packets. Packet-like animation is disabled until individual packet events can be captured.
 
 - Deterministic multi-unit auction with baseline reservation, budget caps, and rotating tie priority.
 - Local website and Python API, including manual and deterministic automatic rounds.

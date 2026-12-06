@@ -187,6 +187,19 @@ class HTTPTests(unittest.TestCase):
             self.request_json("/api/pricing", {"price_per_gb": -1})
         self.assertEqual(invalid.exception.code, 400)
 
+    def test_ledger_and_settlements_expose_verified_pre_settlement_state(self):
+        self.request_json("/api/reset", {})
+        self.request_json("/api/round", {"meeting_active": True, "meeting_price": 6, "download_price": 2})
+        settlements = self.request_json("/api/settlements")
+        self.assertTrue(settlements["audit_chain_valid"])
+        self.assertEqual(settlements["eligible_leases"], 0)
+        self.assertEqual(settlements["settled_revenue_tinybars"], 0)
+        ledger = self.request_json("/api/ledger")
+        self.assertTrue(ledger["audit_chain_valid"])
+        self.assertGreaterEqual(ledger["accepted_obligation_credits"], 24)
+        self.assertFalse(ledger["counterparty_verified"])
+        self.request_json("/api/reset", {})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from bandwidthx.payments import hedera_testnet_supported, check_merchant
+from demo.integration_preflight import tool_inventory
 
 
 class PaymentPreflightTests(unittest.TestCase):
@@ -32,6 +33,12 @@ class PaymentPreflightTests(unittest.TestCase):
         self.assertEqual(opened.call_args.args[0], "http://127.0.0.1:4021/health")
         with self.assertRaises(ValueError):
             check_merchant("http://example.com")
+
+    def test_tool_inventory_reports_booleans_without_executing(self):
+        tools = tool_inventory()
+        self.assertIn("python", tools)
+        self.assertIsInstance(tools["x402_hedera_installed"], bool)
+        self.assertIsInstance(tools["tshark"], bool)
 
 
 if __name__ == "__main__":

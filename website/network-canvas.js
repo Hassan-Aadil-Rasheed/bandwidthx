@@ -12,16 +12,13 @@
       this.dragged = null;
       this.zoom = 1;
       this.pan = {x: 0, y: 0};
-      this.traffic = {rx: 0, tx: 0, rxPps: 0, txPps: 0};
-      this.motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-      this.lastFrame = 0;
+      this.traffic = {rx: 0, tx: 0};
       this.setupEvents();
       this.setDevices([]);
       new ResizeObserver(() => {
         if (matchMedia("(max-width: 620px)").matches !== this.mobile) this.setDevices(this.lastDevices);
-        else this.draw(performance.now());
+        else this.draw();
       }).observe(canvas);
-      requestAnimationFrame((time) => this.frame(time));
     }
 
     setDevices(devices) {
@@ -53,27 +50,24 @@
       if (!this.node(this.selected)) this.selected = "laptop";
       this.signature = signature;
       this.updateSelection();
-      this.draw(performance.now());
+      this.draw();
     }
 
     setTelemetry(data) {
-      this.traffic = data?.available ? {
-        rx: data.rx_mbps, tx: data.tx_mbps,
-        rxPps: data.rx_packets_per_second, txPps: data.tx_packets_per_second,
-      } : {rx: 0, tx: 0, rxPps: 0, txPps: 0};
+      this.traffic = data?.available ? {rx: data.rx_mbps, tx: data.tx_mbps} : {rx: 0, tx: 0};
       this.updateSelection();
-      this.draw(performance.now());
+      this.draw();
     }
 
     zoomBy(amount) {
       this.zoom = Math.max(0.7, Math.min(1.8, this.zoom + amount));
-      this.draw(performance.now());
+      this.draw();
     }
 
     fit() {
       this.zoom = 1;
       this.pan = {x: 0, y: 0};
-      this.draw(performance.now());
+      this.draw();
     }
 
     node(id) { return this.nodes.find((node) => node.id === id); }
@@ -111,14 +105,14 @@
         this.dragged = node;
         this.canvas.setPointerCapture(event.pointerId);
         this.updateSelection();
-        this.draw(performance.now());
+        this.draw();
       });
       this.canvas.addEventListener("pointermove", (event) => {
         const point = this.point(event);
         if (this.dragged) {
           this.dragged.x = Math.max(55, Math.min(this.worldWidth - 55, point.x));
           this.dragged.y = Math.max(65, Math.min(this.worldHeight - 55, point.y));
-          this.draw(performance.now());
+          this.draw();
         } else {
           this.canvas.style.cursor = this.hit(point) ? "grab" : "default";
         }
@@ -138,15 +132,7 @@
       this.selection.textContent = `${node.name} (${node.address}) — ${detail}`;
     }
 
-    frame(time) {
-      if (!document.hidden && this.canvas.getClientRects().length && time - this.lastFrame > 32) {
-        this.lastFrame = time;
-        if (this.motion && (this.traffic.rxPps > 0 || this.traffic.txPps > 0)) this.draw(time);
-      }
-      requestAnimationFrame((next) => this.frame(next));
-    }
-
-    draw(time) {
+    draw() {
       if (!this.ctx) return;
       this.resize();
       const {ctx, view} = this;
@@ -163,20 +149,16 @@
       ctx.scale(view.scale, view.scale);
       const internet = this.node("internet"), gateway = this.node("gateway"), laptop = this.node("laptop");
       this.drawLink(internet, gateway, true, "#6b647f");
-      this.drawLink(gateway, laptop, false, "#9386d9");
+      this.drawLink(gateway, laptop, true, "#9386d9");
       for (const peer of this.nodes.filter((node) => node.kind === "neighbor"))
         this.drawLink(gateway, peer, true, "#6b647f");
-      if (this.motion) {
-        this.drawParticles(gateway, laptop, this.traffic.rxPps, "#b4a9ff", time, false);
-        this.drawParticles(gateway, laptop, this.traffic.txPps, "#ff9b78", time, true);
-      }
       for (const node of this.nodes) this.drawNode(node);
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
       ctx.fillStyle = "#aaa5c4";
       ctx.font = "11px Segoe UI, Arial, sans-serif";
       if (!this.mobile) {
-        ctx.fillText("Moving dots · laptop activity; exact path unverified", 15, view.height - 28);
-        ctx.fillText("Dashed links · traffic unknown", 15, view.height - 12);
+        ctx.fillText("No individual packets captured", 15, view.height - 28);
+        ctx.fillText("Dashed links · path inferred, per-device traffic unknown", 15, view.height - 12);
       }
     }
 
@@ -190,20 +172,6 @@
       ctx.setLineDash(dashed ? [7, 8] : []);
       ctx.stroke();
       ctx.setLineDash([]);
-    }
-
-    drawParticles(from, to, pps, color, time, reverse) {
-      if (pps <= 0) return;
-      const count = Math.min(5, Math.max(1, Math.ceil(Math.log2(pps + 1))));
-      const {ctx} = this;
-      for (let i = 0; i < count; i++) {
-        const phase = ((time / 2200 + i / count) % 1);
-        const progress = reverse ? phase : 1 - phase;
-        const x = from.x + (to.x - from.x) * progress;
-        const y = from.y + (to.y - from.y) * progress + (reverse ? -7 : 7);
-        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.fill(); ctx.shadowBlur = 0;
-      }
     }
 
     drawNode(node) {

@@ -247,6 +247,29 @@ class AuditStore:
                     "batching_active": False,
                     "reason": "Router service verification and an eligible account holder are required before settlement."}
 
+    def ledger_summary(self) -> dict:
+        """Summarize hash-chained audit events and pre-settlement ledger figures."""
+        audit_valid = self.audit_integrity()
+        with self._lock:
+            event_count = self._db.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
+            obligation_credits = self._db.execute(
+                "SELECT COALESCE(SUM(accepted_cost),0) FROM leases"
+            ).fetchone()[0]
+            quoted_millicredits = self._db.execute(
+                "SELECT COALESCE(SUM(quoted_millicredits),0) FROM measurements "
+                "WHERE verification_status='lab_verified' AND price_per_gb>0"
+            ).fetchone()[0]
+        return {
+            "audit_chain_valid": audit_valid,
+            "audit_event_count": event_count,
+            "accepted_obligation_credits": obligation_credits,
+            "quoted_usage_millicredits": quoted_millicredits,
+            "settled_revenue_tinybars": 0,
+            "operating_costs_tinybars": 0,
+            "net_profit_tinybars": 0,
+            "counterparty_verified": False,
+        }
+
     def audit_integrity(self) -> bool:
         with self._lock:
             previous = "0" * 64

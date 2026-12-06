@@ -23,6 +23,7 @@
 
   async function run(state) {
     try {
+      $("status").classList.add("is-loading");
       $("status").textContent = "Downloading the capped local test data…";
       const started = performance.now();
       const response = await fetch(`${base}/api/data?client=${client}&run=${state.run_id}`, { cache: "no-store" });
@@ -38,6 +39,7 @@
       $("status").textContent = `Test could not finish: ${error.message}`;
       finishedRun = state.run_id;
     } finally {
+      $("status").classList.remove("is-loading");
       running = false;
     }
   }
@@ -63,6 +65,7 @@
             ? "Starting the test…" : "Both phones ready. Starting together…";
           setTimeout(() => run(state), state.start_in_ms);
         } else if (joined && !running && state.start_in_ms === null) {
+          $("status").classList.add("is-loading");
           $("status").textContent = "Waiting for the other phone to tap Ready.";
         }
       } else {
@@ -80,7 +83,9 @@
             ? `${result.client_mbps.toFixed(2)} Mbps · ${(sent.bytes / 1048576).toFixed(0)} MiB sent`
             : state.ready.includes(id) ? "Ready" : "Waiting";
         }
-        $("status").textContent = Object.keys(state.results).length === state.required_clients.length
+        const done = Object.keys(state.results).length === state.required_clients.length;
+        $("status").classList.toggle("is-loading", !done);
+        $("status").textContent = done
           ? "Local traffic test completed."
           : state.start_in_ms !== null ? "Test in progress." :
             single ? "Waiting for Phone A." : "Waiting for both phones.";

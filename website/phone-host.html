@@ -10,6 +10,8 @@
     h1{line-height:1.2}button{font:inherit;background:#136e72;color:white;border:0;border-radius:8px;padding:.8rem 1.2rem}
     .row{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid #d5e5e9;padding:.7rem 0}
     code{overflow-wrap:anywhere}p{max-width:42rem}[hidden]{display:none!important}
+    .is-loading::before{content:'';display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-2px;border:2px solid #cbe4e7;border-top-color:#136e72;border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
   </style>
   <script src="phone-lab.js" defer></script>
 </head>

@@ -113,7 +113,11 @@ class MarketHandler(BaseHTTPRequestHandler):
                 "x402_merchant": check_merchant(),
                 "payment_enabled": False, "settled_transactions": 0})
         elif path == "/api/settlements":
-            self._json(200, self.server.store.settlement_readiness())
+            self._json(200, {**self.server.store.settlement_readiness(),
+                             **self.server.store.ledger_summary()})
+        elif path == "/api/ledger":
+            self._json(200, {**self.server.store.ledger_summary(),
+                             "settlement": self.server.store.settlement_readiness()})
         elif path == "/api/health":
             self._json(200, {"status": "ok", "mode": "simulation"})
         elif path in ASSETS:

@@ -56,6 +56,7 @@ a:focus-visible { outline-color: var(--violet); }
 .art-node.active b { color: #ffa68b; border-color: var(--coral); box-shadow: 0 0 0 6px #ee765b1c; }
 .art-connector { background: #655c80; }
 .art-connector i { background: var(--coral); }
+.art-connector i { display: none; }
 .art-chart { background: #1e1b31; border-color: #48435e; border-radius: 14px; }
 .art-chart span,.art-bottom span { color: #aaa6c2; }
 .art-chart strong,.art-bottom strong { color: #f8f5ff; }

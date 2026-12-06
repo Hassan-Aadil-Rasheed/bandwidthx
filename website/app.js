@@ -7,14 +7,23 @@
   const trafficSamples = [];
   let telemetryBusy = false;
   const networkCanvas = new window.BandwidthCanvas($("network-canvas"), $("canvas-selection"));
+  for (const id of ["network-status", "device-list", "neighbor-count", "history-list",
+                    "live-payment-note", "integration-status", "settlement-status", "ledger-status"])
+    $(id).classList.add("is-loading");
   $("canvas-zoom-in").addEventListener("click", () => networkCanvas.zoomBy(0.2));
   $("canvas-zoom-out").addEventListener("click", () => networkCanvas.zoomBy(-0.2));
   $("canvas-reset").addEventListener("click", () => networkCanvas.fit());
 
   function setNetworkUnavailable(message) {
+    $("network-status").classList.remove("is-loading");
     $("network-status").textContent = message;
     $("network-sampled").textContent = "No current adapter sample";
     networkCanvas.setTelemetry(null);
+    for (const id of ["rx-mbps", "tx-mbps", "packet-rate", "rx-packets-total",
+                      "tx-packets-total", "discarded-packets", "rx-total", "tx-total"])
+      $(id).textContent = "—";
+    trafficSamples.length = 0;
+    drawTraffic();
   }
 
   function drawTraffic() {
@@ -39,11 +48,14 @@
         return;
       }
       networkCanvas.setTelemetry(data);
+      $("network-status").classList.remove("is-loading");
       $("network-status").textContent = `Live · ${data.interface}`;
       $("network-sampled").textContent = `Sampled ${new Date(data.sampled_at).toLocaleTimeString()}`;
       $("rx-mbps").textContent = data.rx_mbps.toFixed(3);
       $("tx-mbps").textContent = data.tx_mbps.toFixed(3);
       $("packet-rate").textContent = (data.rx_packets_per_second + data.tx_packets_per_second).toFixed(1);
+      $("rx-packets-total").textContent = data.rx_packets_total.toLocaleString();
+      $("tx-packets-total").textContent = data.tx_packets_total.toLocaleString();
       $("discarded-packets").textContent = data.discarded_packets_total.toLocaleString();
       $("rx-total").textContent = `${(data.rx_bytes_total / 1_000_000).toFixed(1)} MB`;
       $("tx-total").textContent = `${(data.tx_bytes_total / 1_000_000).toFixed(1)} MB`;
@@ -70,6 +82,8 @@
         : "No payment is enabled. Usage quotes are local test credits; no money has moved.";
     } catch {
       $("live-payment-note").textContent = "Payment status unavailable; no payment can be confirmed here.";
+    } finally {
+      $("live-payment-note").classList.remove("is-loading");
     }
   }
 
@@ -82,7 +96,12 @@
   }
 
   async function loadHistory() {
-    const data = await request("/api/history");
+    let data;
+    try {
+      data = await request("/api/history");
+    } finally {
+      $("history-list").classList.remove("is-loading");
+    }
     const bytes = data.usage.buyer_bytes;
     const millicredits = data.usage.quoted_millicredits;
     $("usage-gb").textContent = `${(bytes / 1_000_000_000).toFixed(3)} GB`;
@@ -109,7 +128,17 @@
   }
 
   async function loadDevices() {
-    const data = await request("/api/devices");
+    let data;
+    try {
+      data = await request("/api/devices");
+    } catch (error) {
+      $("device-list").classList.remove("is-loading");
+      $("neighbor-count").classList.remove("is-loading");
+      $("device-list").textContent = "Device view unavailable. Check the local API connection.";
+      throw error;
+    }
+    $("device-list").classList.remove("is-loading");
+    $("neighbor-count").classList.remove("is-loading");
     const list = $("device-list");
     list.replaceChildren();
     $("device-note").textContent = data.observation_source === "windows_neighbor_cache"
@@ -139,9 +168,16 @@
   }
 
   async function loadIntegrations() {
-    const [data, settlements] = await Promise.all([
-      request("/api/integrations"), request("/api/settlements")
-    ]);
+    let data, settlements;
+    try {
+      [data, settlements] = await Promise.all([
+        request("/api/integrations"), request("/api/settlements")
+      ]);
+    } finally {
+      $("integration-status").classList.remove("is-loading");
+      $("settlement-status").classList.remove("is-loading");
+      $("ledger-status").classList.remove("is-loading");
+    }
     const facilitator = data.hedera_facilitator;
     const merchant = data.x402_merchant;
     $("integration-status").textContent = merchant.reachable
@@ -149,6 +185,8 @@
       : `Hedera x402 test service stopped. Facilitator ${facilitator.hedera_testnet_supported ? "available" : "unavailable"}.`;
     $("settlement-status").textContent =
       `${settlements.eligible_leases} router-verified leases eligible for a 60-second batch; ${settlements.settled_leases} settled. Batching is off until real service and eligible accounts are ready.`;
+    $("ledger-status").textContent =
+      `Audit chain ${settlements.audit_chain_valid ? "verified" : "unverified"} (${settlements.audit_event_count} events) · ${settlements.settled_revenue_tinybars} tinybars settled · ${settlements.operating_costs_tinybars} operating cost.`;
   }
 
   async function request(path, body) {
@@ -249,6 +287,7 @@
     if (busy) return;
     setBusy(true);
     setError("");
+    $("run-button").classList.add("is-loading");
     try {
       const data = await request("/api/round", {
         meeting_active: $("meeting-active").checked,
@@ -261,6 +300,8 @@
     } catch (error) {
       setError(`Could not clear the round: ${error.message}`);
       setBusy(false);
+    } finally {
+      $("run-button").classList.remove("is-loading");
     }
   }
 
@@ -268,6 +309,7 @@
     if (busy) return;
     setBusy(true);
     setError("");
+    $("reset-button").classList.add("is-loading");
     try {
       render(await request("/api/reset", {}), true);
       clearMeasurements();
@@ -275,6 +317,8 @@
     } catch (error) {
       setError(`Could not reset the demo: ${error.message}`);
       setBusy(false);
+    } finally {
+      $("reset-button").classList.remove("is-loading");
     }
   }
 
@@ -282,6 +326,7 @@
     if (busy || !state?.pending_agents.length) return;
     setBusy(true);
     setError("");
+    $("clear-agents-button").classList.add("is-loading");
     try {
       render(await request("/api/round", { source: "signed_agents" }), true);
       clearMeasurements();
@@ -289,6 +334,8 @@
     } catch (error) {
       setError(`Could not clear signed bids: ${error.message}`);
       setBusy(false);
+    } finally {
+      $("clear-agents-button").classList.remove("is-loading");
     }
   }
 
@@ -296,6 +343,7 @@
     if (busy) return;
     setBusy(true);
     setError("");
+    $("auto-button").classList.add("is-loading");
     try {
       render(await request("/api/auto/round", {
         meeting_active: $("meeting-active").checked
@@ -305,6 +353,8 @@
     } catch (error) {
       setError(`Buyer agents could not run: ${error.message}`);
       setBusy(false);
+    } finally {
+      $("auto-button").classList.remove("is-loading");
     }
   }
 
@@ -319,6 +369,7 @@
     event.preventDefault();
     const button = $("pricing-form").querySelector("button");
     button.disabled = true;
+    button.classList.add("is-loading");
     try {
       const value = Number($("price-per-gb").value);
       const result = await request("/api/pricing", { price_per_gb: value });
@@ -326,13 +377,16 @@
     } catch (error) {
       $("pricing-status").textContent = `Could not save price: ${error.message}`;
     } finally {
+      button.classList.remove("is-loading");
       button.disabled = false;
     }
   });
   $("measure-button").addEventListener("click", async () => {
     if (busy) return;
     $("measure-button").disabled = true;
+    $("measure-button").classList.add("is-loading");
     $("measurement-status").textContent = "Measuring for 1.5 seconds…";
+    $("measurement-status").classList.add("is-loading");
     try {
       const data = await request("/api/measurements");
       $("meeting-measured").textContent = `${data.measurements.meeting.throughput_mbps.toFixed(2)} Mbps`;
@@ -347,6 +401,8 @@
     } catch (error) {
       $("measurement-status").textContent = `Measurement failed: ${error.message}`;
     } finally {
+      $("measurement-status").classList.remove("is-loading");
+      $("measure-button").classList.remove("is-loading");
       $("measure-button").disabled = false;
     }
   });
@@ -394,10 +450,18 @@
     loadIntegrations().catch(() => {
       $("integration-status").textContent = "Could not check Hedera payment status. Payments are not connected.";
       $("settlement-status").textContent = "Settlement eligibility unavailable.";
+      $("ledger-status").textContent = "Audit ledger status unavailable.";
     });
   }).catch(() => {
     setBusy(false);
     setError("The local auction API is unavailable. Start it with: python -m bandwidthx.server");
+    $("device-list").classList.remove("is-loading");
+    $("neighbor-count").classList.remove("is-loading");
+    $("history-list").classList.remove("is-loading");
+    $("device-list").textContent = "Device view unavailable until the local API starts.";
+    $("integration-status").classList.remove("is-loading");
+    $("settlement-status").classList.remove("is-loading");
+    $("ledger-status").classList.remove("is-loading");
   });
   setInterval(async () => {
     if (busy || !state) return;

@@ -9,18 +9,18 @@
     main{background:white;border:1px solid #d5e5e9;border-radius:16px;padding:1.5rem}
     h1{line-height:1.2}button{font:inherit;background:#136e72;color:white;border:0;border-radius:8px;padding:.8rem 1.2rem}
     .row{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid #d5e5e9;padding:.7rem 0}
-    code{overflow-wrap:anywhere}p{max-width:42rem}
+    code{overflow-wrap:anywhere}p{max-width:42rem}[hidden]{display:none!important}
   </style>
   <script src="phone-lab.js" defer></script>
 </head>
 <body>
   <main>
     <p>BandwidthX · local Wi-Fi test</p>
-    <h1>Two-phone test</h1>
-    <p>Open these links on two phones connected to the same Wi-Fi as this laptop. Keep this page open to watch results.</p>
-    <p><strong>Phone A:</strong> <a id="link-a"></a><br><strong>Phone B:</strong> <a id="link-b"></a></p>
+    <h1 id="title">Phone test</h1>
+    <p id="instructions">Open the phone link on a phone connected to the same Wi-Fi as this laptop. Keep this page open to watch results.</p>
+    <p><strong>Phone A:</strong> <a id="link-a"></a><span id="phone-b-link"><br><strong>Phone B:</strong> <a id="link-b"></a></span></p>
     <div class="row"><strong>Phone A</strong><span id="a-status">Waiting</span></div>
-    <div class="row"><strong>Phone B</strong><span id="b-status">Waiting</span></div>
+    <div id="phone-b-row" class="row"><strong>Phone B</strong><span id="b-status">Waiting</span></div>
     <p id="status" role="status">Waiting for both phones.</p>
     <button id="reset" type="button">New test round</button>
     <p>Each phone receives at most 32 MiB. These are client-reported local throughput results with server byte counts. The laptop is a traffic host, not the gateway; no router shaping or payment occurs.</p>

@@ -69,6 +69,35 @@ class PhoneLabTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 private_bind_address(address)
 
+    def test_one_phone_can_start_without_phone_b(self):
+        server = PhoneLabServer(("127.0.0.1", 0), token="one-phone", clients=("a",))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}/s/one-phone"
+        try:
+            with self.assertRaises(HTTPError) as absent:
+                urlopen(base + "/b")
+            self.assertEqual(absent.exception.code, 404)
+            ready = Request(base + "/api/ready", data=b'{"client":"a"}',
+                            headers={"Content-Type": "application/json"})
+            with urlopen(ready) as response:
+                self.assertEqual(json.load(response)["ready"], ["a"])
+            self.assertIsNotNone(server.snapshot()["start_in_ms"])
+            time.sleep(3.1)
+            with urlopen(base + "/api/data?client=a&run=1", timeout=30) as response:
+                self.assertEqual(len(response.read()), DATA_BYTES)
+            result = Request(base + "/api/result",
+                data=json.dumps({"client": "a", "run_id": 1, "bytes": DATA_BYTES,
+                                 "duration_ms": 1000}).encode(),
+                headers={"Content-Type": "application/json"})
+            with urlopen(result) as response:
+                self.assertGreater(json.load(response)["client_mbps"], 0)
+            self.assertEqual(set(server.snapshot()["results"]), {"a"})
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
 
 if __name__ == "__main__":
     unittest.main()

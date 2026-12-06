@@ -1,4 +1,4 @@
-"""A bounded, two-client Wi-Fi throughput test hosted by this laptop.
+"""A bounded, one- or two-client Wi-Fi throughput test hosted by this laptop.
 
 This is independent of the auction API. It never changes router settings or
 accepts payment. Results are held in memory and identify phones only as A/B.
@@ -23,9 +23,13 @@ CHUNK = b"X" * 65536
 
 
 class PhoneLabServer(ThreadingHTTPServer):
-    def __init__(self, address: tuple[str, int], token: str | None = None):
+    def __init__(self, address: tuple[str, int], token: str | None = None,
+                 clients: tuple[str, ...] = ("a", "b")):
+        if clients not in (("a",), ("a", "b")):
+            raise ValueError("clients must be phone A or phones A and B")
         super().__init__(address, PhoneLabHandler)
         self.token = token or secrets.token_urlsafe(18)
+        self.clients = clients
         self.lock = threading.Lock()
         self.run_id = 1
         self.ready: set[str] = set()
@@ -40,6 +44,7 @@ class PhoneLabServer(ThreadingHTTPServer):
     def snapshot(self) -> dict:
         with self.lock:
             return {"run_id": self.run_id, "ready": sorted(self.ready),
+                    "required_clients": list(self.clients),
                     "start_in_ms": None if self.start_at is None else
                     max(0, round((self.start_at - time.monotonic()) * 1000)),
                     "data_bytes": DATA_BYTES,
@@ -71,7 +76,7 @@ class PhoneLabHandler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
             return
         route = parsed.path[len(prefix):]
-        if route in ("/a", "/b"):
+        if route in (f"/{client}" for client in self.server.clients):
             page = (WEBSITE / "phone-test.html").read_bytes()
             self._send(200, page, "text/html; charset=utf-8")
         elif route == "/status":
@@ -86,8 +91,8 @@ class PhoneLabHandler(BaseHTTPRequestHandler):
             client = query.get("client", [None])[0]
             run_id = query.get("run", [None])[0]
             with self.server.lock:
-                allowed = (client in ("a", "b") and run_id == str(self.server.run_id)
-                           and self.server.ready == {"a", "b"}
+                allowed = (client in self.server.clients and run_id == str(self.server.run_id)
+                           and self.server.ready == set(self.server.clients)
                            and self.server.start_at is not None
                            and time.monotonic() >= self.server.start_at - 0.5
                            and client not in self.server.sent)
@@ -131,12 +136,12 @@ class PhoneLabHandler(BaseHTTPRequestHandler):
                 raise ValueError("expected object")
             with self.server.lock:
                 if route == "/api/ready":
-                    if set(data) != {"client"} or data["client"] not in ("a", "b"):
-                        raise ValueError("client must be a or b")
+                    if set(data) != {"client"} or data["client"] not in self.server.clients:
+                        raise ValueError("client is not part of this test")
                     if self.server.start_at is not None:
                         raise ValueError("test already started")
                     self.server.ready.add(data["client"])
-                    if self.server.ready == {"a", "b"}:
+                    if self.server.ready == set(self.server.clients):
                         self.server.start_at = time.monotonic() + 3
                     response = {"ready": sorted(self.server.ready), "run_id": self.server.run_id}
                 elif route == "/api/result":
@@ -145,7 +150,7 @@ class PhoneLabHandler(BaseHTTPRequestHandler):
                     client = data["client"]
                     measured = self.server.sent.get(client)
                     duration = data["duration_ms"]
-                    if (client not in ("a", "b") or type(data["run_id"]) is not int
+                    if (client not in self.server.clients or type(data["run_id"]) is not int
                             or data["run_id"] != self.server.run_id
                             or type(data["bytes"]) is not int or data["bytes"] != DATA_BYTES
                             or type(duration) is not int or not 1 <= duration <= 120_000
@@ -186,20 +191,28 @@ def private_bind_address(value: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run a bounded two-phone LAN traffic test")
+    parser = argparse.ArgumentParser(description="Run a bounded one- or two-phone LAN traffic test")
     parser.add_argument("--bind", help="private IPv4 address of this computer's Wi-Fi adapter")
     parser.add_argument("--port", type=int, default=8001)
+    parser.add_argument("--clients", type=int, choices=(1, 2), default=2)
+    parser.add_argument("--token", help="reuse an existing private test link when restarting")
     args = parser.parse_args()
     observed = LocalNetworkObserver().snapshot()
     own = next((d["address"] for d in observed["devices"] if d["kind"] == "self"), None)
     address = private_bind_address(args.bind or own or "")
     if address != own:
         parser.error("bind address must match this computer's observed Wi-Fi address")
-    with PhoneLabServer((address, args.port)) as server:
+    if args.token and (not 16 <= len(args.token) <= 64 or
+                       any(char not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-"
+                           for char in args.token)):
+        parser.error("token must be 16-64 URL-safe characters")
+    clients = ("a",) if args.clients == 1 else ("a", "b")
+    with PhoneLabServer((address, args.port), token=args.token, clients=clients) as server:
         base = f"http://{address}:{server.server_port}{server.base}"
         print(f"Host results: {base}/status", flush=True)
         print(f"Phone A: {base}/a", flush=True)
-        print(f"Phone B: {base}/b", flush=True)
+        if args.clients == 2:
+            print(f"Phone B: {base}/b", flush=True)
         print("32 MiB per phone; no router control or payment", flush=True)
         server.serve_forever()
 

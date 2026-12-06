@@ -46,6 +46,9 @@
     try {
       const state = await request("/api/state");
       if (client) {
+        $("instructions").textContent = state.required_clients.length === 1
+          ? "Connect this phone to the same Wi-Fi as the laptop. Tap Ready to start the 32 MiB test."
+          : "Connect this phone to the same Wi-Fi as the laptop. Tap Ready on both phones to start together.";
         if (seenRun && seenRun !== state.run_id) {
           joined = false;
           running = false;
@@ -56,22 +59,31 @@
         seenRun = state.run_id;
         if (joined && !running && finishedRun !== state.run_id && state.start_in_ms !== null) {
           running = true;
-          $("status").textContent = "Both phones ready. Starting together…";
+          $("status").textContent = state.required_clients.length === 1
+            ? "Starting the test…" : "Both phones ready. Starting together…";
           setTimeout(() => run(state), state.start_in_ms);
         } else if (joined && !running && state.start_in_ms === null) {
           $("status").textContent = "Waiting for the other phone to tap Ready.";
         }
       } else {
-        for (const id of ["a", "b"]) {
+        const single = state.required_clients.length === 1;
+        $("title").textContent = single ? "One-phone test" : "Two-phone test";
+        $("instructions").textContent = single
+          ? "Open the Phone A link on one phone connected to the same Wi-Fi as this laptop."
+          : "Open the links on two phones connected to the same Wi-Fi as this laptop.";
+        $("phone-b-link").hidden = single;
+        $("phone-b-row").hidden = single;
+        for (const id of state.required_clients) {
           const result = state.results[id];
           const sent = state.sent[id];
           $(id + "-status").textContent = result
             ? `${result.client_mbps.toFixed(2)} Mbps · ${(sent.bytes / 1048576).toFixed(0)} MiB sent`
             : state.ready.includes(id) ? "Ready" : "Waiting";
         }
-        $("status").textContent = Object.keys(state.results).length === 2
-          ? "Both phones completed the local traffic test."
-          : state.start_in_ms !== null ? "Test in progress." : "Waiting for both phones.";
+        $("status").textContent = Object.keys(state.results).length === state.required_clients.length
+          ? "Local traffic test completed."
+          : state.start_in_ms !== null ? "Test in progress." :
+            single ? "Waiting for Phone A." : "Waiting for both phones.";
       }
     } catch (error) {
       $("status").textContent = `Cannot reach laptop test service: ${error.message}`;

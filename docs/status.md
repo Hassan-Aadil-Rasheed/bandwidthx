@@ -9,7 +9,7 @@
 - Ten-second lease expiry and automatic return to baseline in the local traffic lab.
 - SQLite lease, measurement, and hash-chained audit history. Settlement stays pending.
 - On Windows, the website passively shows this computer, its default gateway, and reachable addresses in the local neighbor cache, distinct from virtual agents. This is not a complete Wi-Fi client list. A saved per-GB lab usage rate and quotes are shown without collecting payment.
-- OpenWrt class-update plan and baseline restore commands can be generated offline; no router commands have run. A separate Hedera x402 test service returns HTTP 402 for its demo route and the official facilitator's testnet capability has been checked. No payment was submitted.
+- OpenWrt class-update plan and baseline restore commands can be generated offline; no router commands have run. A separate local Hedera x402 test service reports health; without an eligible account holder's seller ID its demo route returns HTTP 503, and with a test ID it returns HTTP 402. The website shows its status and a fail-closed settlement eligibility count. The official facilitator's testnet capability has been checked. No payment was submitted.
 
 ## Requires a controlled router test
 
@@ -22,6 +22,7 @@
 ## Requires external setup
 
 - Hedera testnet seller and buyer accounts, a funded buyer, an HCS topic if audit publication is chosen, plus verified router service before any bandwidth settlement transaction. The user must keep account keys private.
+- The proposed 60-second settlement worker, signed transfer, idempotent reconciliation, HCS receipt, and network confirmation are not implemented. Lab throughput is never enough to mark a lease payable.
 - Hedera's terms require account holders to be at least 18 or the age of majority. An eligible adult must own and manage any testnet account used by this project.
 - An LLM provider and API key if natural-language preference interpretation is required. The current agent policy is deterministic.
 - ParticleCS/Bloxchain governance and ENS discovery remain stretch integrations after the core routed-network demonstration.

@@ -230,6 +230,23 @@ class AuditStore:
             return {"rounds": rounds, "leases": leases, "measurements": measurements,
                     "usage": usage}
 
+    def settlement_readiness(self) -> dict:
+        """Only independently verified, delivered router service may enter a batch."""
+        with self._lock:
+            row = self._db.execute("""
+                SELECT COUNT(*) AS total,
+                    SUM(CASE WHEN service_status='delivered'
+                                  AND verification_status='router_verified'
+                                  AND settlement_status='pending_verification'
+                             THEN 1 ELSE 0 END) AS eligible,
+                    SUM(CASE WHEN settlement_status='settled' THEN 1 ELSE 0 END) AS settled
+                FROM leases
+            """).fetchone()
+            return {"total_leases": row["total"], "eligible_leases": row["eligible"],
+                    "settled_leases": row["settled"], "batch_interval_seconds": 60,
+                    "batching_active": False,
+                    "reason": "Router service verification and an eligible account holder are required before settlement."}
+
     def audit_integrity(self) -> bool:
         with self._lock:
             previous = "0" * 64

@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from bandwidthx.payments import hedera_testnet_supported
+from bandwidthx.payments import hedera_testnet_supported, check_merchant
 
 
 class PaymentPreflightTests(unittest.TestCase):
@@ -10,6 +11,27 @@ class PaymentPreflightTests(unittest.TestCase):
         self.assertFalse(hedera_testnet_supported({"kinds": [
             {"x402Version": 1, "scheme": "exact", "network": "hedera:testnet"}]}))
         self.assertFalse(hedera_testnet_supported({"kinds": []}))
+
+    def test_merchant_health_is_read_only_and_requires_testnet(self):
+        class Response:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return b'{"status":"ok","network":"hedera:testnet","protocol":"x402","seller_configured":false,"lease_payments_enabled":false}'
+
+        with patch("bandwidthx.payments.urlopen", return_value=Response()) as opened:
+            result = check_merchant()
+        self.assertTrue(result["reachable"])
+        self.assertFalse(result["lease_payments_enabled"])
+        self.assertEqual(opened.call_args.args[0], "http://127.0.0.1:4021/health")
+        with self.assertRaises(ValueError):
+            check_merchant("http://example.com")
 
 
 if __name__ == "__main__":

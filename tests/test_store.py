@@ -59,6 +59,21 @@ class StoreTests(unittest.TestCase):
             self.assertTrue(reopened.audit_integrity())
             reopened.close()
 
+    def test_lab_verification_cannot_enter_payment_batch(self):
+        store = AuditStore()
+        market = MarketService(store=store)
+        observed = market.clear_round(meeting_active=False, meeting_price=6, download_price=2)
+        store.record_measurement(session_id=observed["session_id"], round_number=1,
+            lease_id=observed["lease_ids"]["download"], agent_id="download", allocated_mbps=8,
+            buyer_mbps=8, seller_mbps=8, buyer_bytes=1000, seller_bytes=1000,
+            verification_status="lab_verified")
+        readiness = store.settlement_readiness()
+        self.assertEqual(readiness["total_leases"], 1)
+        self.assertEqual(readiness["eligible_leases"], 0)
+        self.assertEqual(readiness["settled_leases"], 0)
+        self.assertFalse(readiness["batching_active"])
+        store.close()
+
 
 if __name__ == "__main__":
     unittest.main()

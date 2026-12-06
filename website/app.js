@@ -64,11 +64,16 @@
   }
 
   async function loadIntegrations() {
-    const data = await request("/api/integrations");
+    const [data, settlements] = await Promise.all([
+      request("/api/integrations"), request("/api/settlements")
+    ]);
     const facilitator = data.hedera_facilitator;
-    $("integration-status").textContent = facilitator.hedera_testnet_supported
-      ? "Hedera testnet facilitator available. Router and payments are not connected."
-      : "Hedera testnet facilitator unavailable. Router and payments are not connected.";
+    const merchant = data.x402_merchant;
+    $("integration-status").textContent = merchant.reachable
+      ? `Hedera x402 test service running. Seller account ${merchant.seller_configured ? "configured" : "not configured"}. No bandwidth payments are enabled.`
+      : `Hedera x402 test service stopped. Facilitator ${facilitator.hedera_testnet_supported ? "available" : "unavailable"}.`;
+    $("settlement-status").textContent =
+      `${settlements.eligible_leases} router-verified leases eligible for a 60-second batch; ${settlements.settled_leases} settled. Batching is off until real service and eligible accounts are ready.`;
   }
 
   async function request(path, body) {
@@ -284,7 +289,8 @@
     loadDevices().catch(() => {});
     loadPricing().catch(() => {});
     loadIntegrations().catch(() => {
-      $("integration-status").textContent = "Could not check Hedera testnet support. Payments are not connected.";
+      $("integration-status").textContent = "Could not check Hedera payment status. Payments are not connected.";
+      $("settlement-status").textContent = "Settlement eligibility unavailable.";
     });
   }).catch(() => {
     setBusy(false);

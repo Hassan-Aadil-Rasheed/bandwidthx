@@ -14,7 +14,7 @@ from .service import MarketService
 from .lab import LabController, TrafficLab
 from .store import AuditStore
 from .auth import AgentAuth, AuthError
-from .payments import check_facilitator
+from .payments import check_facilitator, check_merchant
 from .network import LocalNetworkObserver
 
 
@@ -95,7 +95,10 @@ class MarketHandler(BaseHTTPRequestHandler):
         elif path == "/api/integrations":
             self._json(200, {
                 "router_connected": False, "hedera_facilitator": check_facilitator(),
+                "x402_merchant": check_merchant(),
                 "payment_enabled": False, "settled_transactions": 0})
+        elif path == "/api/settlements":
+            self._json(200, self.server.store.settlement_readiness())
         elif path == "/api/health":
             self._json(200, {"status": "ok", "mode": "simulation"})
         elif path in ASSETS:

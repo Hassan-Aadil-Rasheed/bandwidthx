@@ -85,7 +85,7 @@ Only operate on a network you administer or have permission to test. Do not trea
 
 ## Agentic Markets hackathon
 
-See [docs/hackathon-plan.md](docs/hackathon-plan.md) for the event fit, [docs/submission.md](docs/submission.md) for track eligibility, open-source stack inventory, AI/blueprint disclosures, and the demo checklist, and [docs/resources.md](docs/resources.md) for the official router, x402 payment, and agent-account links.
+See [docs/hackathon-plan.md](docs/hackathon-plan.md) for the event fit, [docs/submission.md](docs/submission.md) for track eligibility, open-source stack inventory, AI/blueprint disclosures, and the demo checklist, and [docs/resources.md](docs/resources.md) for the official router, x402 payment, and agent-account links. Form answers are in [docs/ethglobal-form.md](docs/ethglobal-form.md).
 
 `GET /api/ledger` and `GET /api/settlements` expose the SHA-256 audit chain verification (`audit_chain_valid`, `audit_event_count`) alongside pre-settlement quote totals and fail-closed readiness counts. `python -m demo.integration_preflight` checks local open-source tool availability, Hedera testnet facilitator support, and local x402 merchant health read-only.
 

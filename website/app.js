@@ -185,8 +185,9 @@
       : `Hedera x402 test service stopped. Facilitator ${facilitator.hedera_testnet_supported ? "available" : "unavailable"}.`;
     $("settlement-status").textContent =
       `${settlements.eligible_leases} router-verified leases eligible for a 60-second batch; ${settlements.settled_leases} settled. Batching is off until real service and eligible accounts are ready.`;
-    $("ledger-status").textContent =
-      `Audit chain ${settlements.audit_chain_valid ? "verified" : "unverified"} (${settlements.audit_event_count} events) · ${settlements.settled_revenue_tinybars} tinybars settled · ${settlements.operating_costs_tinybars} operating cost.`;
+    $("ledger-status").textContent = typeof settlements.audit_chain_valid === "boolean"
+      ? `Audit chain ${settlements.audit_chain_valid ? "verified" : "unverified"} (${settlements.audit_event_count} events) · ${settlements.settled_revenue_tinybars} tinybars settled · ${settlements.operating_costs_tinybars} operating cost.`
+      : "Audit ledger summary unavailable on this running server process; restart python -m bandwidthx.server to load the latest API.";
   }
 
   async function request(path, body) {

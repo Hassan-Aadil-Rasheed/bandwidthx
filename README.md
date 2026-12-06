@@ -1,0 +1,76 @@
+# BandwidthX prototype
+
+BandwidthX explores a market for temporary bandwidth on a shared, **authorized** network. This repository contains a deterministic auction, a local API and dashboard, signed buyer bids, a SQLite audit history, and an isolated loopback traffic lab. The lab measures actual bytes through its own test streams. It does not control a router or transfer credits.
+
+The project is based on the supplied December 2026 blueprint. Its architecture and integrations are proposals, not completed features.
+
+## Run the prototype
+
+Python 3.11+ is enough; there are no external dependencies.
+
+```powershell
+python -m demo.scenario
+python -m unittest discover -s tests -v
+```
+
+## Open the website
+
+The interactive dashboard is in `website/`. Run the local auction API and website server:
+
+```powershell
+python -m bandwidthx.server
+```
+
+Then visit `http://127.0.0.1:8000`. Change bids, end the meeting, and clear the next round to explore allocations. The page calls the tested Python auction engine through a local API. Its "Measure lab traffic" button sends real bytes through two rate-limited loopback streams and reports sender and receiver throughput separately from allocated Mbps. A cleared round has a 10-second lease; the service restores baseline lab rates when it expires, and the page polls for that change. The server binds only to this computer. Accepted obligations and lab measurements are recorded in `data/bandwidthx.sqlite3`; current allocations reset to baseline on process restart. Opening the HTML file directly or using a static file server will show an API unavailable message.
+
+Click **Run buyer agents** to measure the two lab streams and let deterministic buyer policies choose the next bids. The meeting toggle represents the user's activity preference. The decision log explains the choices. These policies do not use an LLM.
+
+The **Device connections** panel shows this computer's local demo connection and labels the meeting and download agents as virtual test agents. It does not enumerate devices connected to your Wi-Fi. The **Price per GB** panel lets you save a whole-number rate of 1–100 test credits per decimal GB. The rate is persisted in SQLite. Lab-verified premium bytes produce a usage quote with the rate saved at measurement time. Old measurements made before pricing was added are excluded from the priced-data total. Auction bid commitments and per-GB usage quotes are separate demo figures; neither is a payment.
+
+For a full measured sequence in the terminal:
+
+```powershell
+python -m demo.traffic_lab
+```
+
+This traffic lab is an application-level test on the local computer. The blueprint's two-client routed-network acceptance test is still outstanding.
+
+## Signed buyer agents
+
+Starting the server creates random local agent keys in `data/agent_keys.json` (ignored by Git). Keep this file private. In a second terminal, submit both example bids:
+
+```powershell
+python -m demo.signed_agents --agent both
+```
+
+The dashboard then shows two signed bids pending. Click **Clear signed bids**, or use `python -m demo.signed_agents --agent none --clear`. You can run `--agent meeting` and `--agent download` separately to represent independent clients. The API validates an HMAC signature, timestamp, and one-use nonce; the Python auction still applies budgets and caps. The operator dashboard remains a local-only demo interface without login. Do not expose this HTTP server on a LAN or internet connection: remote agents need TLS and a proper identity and key-distribution plan.
+
+## Current implementation boundary
+
+- Local lab measurements compare sent and received bytes and can mark a lease `lab_verified`. This is not proof of performance through a router or Wi-Fi link. Latency, jitter, and loss are not measured yet.
+- SQLite stores unique lease IDs, pending settlement status, measurements, and a hash-chained audit log. No Hedera transaction is submitted or confirmed.
+- The per-GB quote is a local accounting example. There is no wallet, x402 verification, payer authorization, transaction ID, or settled revenue.
+- The lab controller shapes only the two synthetic local streams. Router enforcement requires a confirmed OpenWrt-capable device, traffic path, and isolated two-client test network.
+- No LLM has interpreted user preferences yet; the current bids use fixed examples or manual prices.
+
+The scenario uses a 10 Mbps link with a 2 Mbps baseline for each of two admitted clients. A meeting agent bids 6 test credits per Mbps for 3 extra Mbps. A download agent bids 2 for up to 6. The resulting allocation is 5 Mbps for each, with 24 test credits in accepted obligations. When the meeting stops bidding, the download can receive 8 Mbps.
+
+## Current rules
+
+- Baseline is reserved before any paid allocation. A round fails if the configured capacity cannot cover all admitted baselines.
+- Bids are validated against registered agents, permitted sellers, demand, lease length, per-round cost, remaining session budget, and extra bandwidth caps.
+- One Mbps units are ranked by offered price. Equal prices use a rotating agent priority based on round number and stable agent ID order.
+- Accepted costs are obligations in test credits. The caller must reserve them before a later round; no payment or service verification is implied.
+
+## Next build steps
+
+1. Put two test clients behind an isolated Linux gateway or virtual network; confirm traffic actually crosses it.
+2. Add a bounded Linux `tc`/OpenWrt controller with lease expiry and automatic baseline restoration, then measure throughput and latency with iPerf3.
+3. Authenticate remote agents over TLS, record independent client and gateway measurements, and enforce a policy before any router command.
+4. Add Hedera testnet settlement for verified router service, confirmation checks, and a live dashboard fed by real gateway telemetry. Keep settlement pending until network confirmation.
+
+Only operate on a network you administer or have permission to test. Do not treat this simulator's allocations as real traffic shaping or measured service.
+
+## Agentic Markets hackathon
+
+See [docs/hackathon-plan.md](docs/hackathon-plan.md) for the event fit and the remaining evidence needed for a payment-based entry. Existing project work must be disclosed honestly under the event's continuity rules.

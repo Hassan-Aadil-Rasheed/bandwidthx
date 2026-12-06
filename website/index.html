@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf3f7">
+  <meta name="description" content="BandwidthX interactive bandwidth auction prototype dashboard.">
+  <title>BandwidthX — Network market simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="#overview" aria-label="BandwidthX overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>bandwidth<span class="brand-x">x</span></span></a>
+      <div class="workspace-label">WORKSPACE <span>01</span></div>
+      <nav class="side-nav" aria-label="Sections">
+        <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
+        <a class="nav-link" href="#market"><span class="nav-icon">≋</span> Market round</a>
+        <a class="nav-link" href="#policies"><span class="nav-icon">◇</span> Guardrails</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="sidebar-rule"></span>
+        <div class="lab-label"><span class="lab-dot"></span> PROTOTYPE MODE</div>
+        <p>Simulated allocations on a 10 Mbps link. No gateway is connected.</p>
+      </div>
+    </aside>
+
+    <main id="overview" class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>/</span> BandwidthX <span>/</span> Overview</div>
+        <div class="top-actions"><span class="testnet-tag">TEST CREDITS</span><span class="avatar" aria-label="Demo workspace">BX</span></div>
+      </header>
+
+      <div class="page-content">
+        <div id="error-banner" class="error-banner" role="alert" hidden></div>
+        <section class="intro" aria-labelledby="page-title">
+          <div><p class="eyebrow">AUTONOMOUS BANDWIDTH MARKET</p><h1 id="page-title">Make room for<br><em>what matters now.</em></h1><p class="intro-copy">Watch two device agents compete for temporary capacity, while every device keeps its baseline connection.</p></div>
+          <div class="intro-status"><span class="pulse-dot"></span><div><strong>Sandbox scenario</strong><span>10 Mbps controlled link</span></div></div>
+        </section>
+
+        <section class="capacity-card" aria-labelledby="capacity-title">
+          <div class="card-heading"><div><p class="section-kicker">CAPACITY MAP</p><h2 id="capacity-title">Who has the link?</h2></div><span id="round-badge" class="round-badge">Round 1</span></div>
+          <div class="capacity-summary"><strong>10<span> Mbps</span></strong><p>Total capacity <span class="tiny-divider">·</span> 2 Mbps baseline per agent</p></div>
+          <div class="capacity-rail" role="img" aria-label="Allocated bandwidth" id="capacity-rail"><span class="rail-meeting" style="width:50%"></span><span class="rail-download" style="width:50%"></span><span class="rail-unused" style="width:0%"></span></div>
+          <div class="rail-legend"><div><span class="legend-swatch meeting"></span><span>Meeting agent</span><strong id="meeting-rail-value">5 Mbps</strong></div><div><span class="legend-swatch download"></span><span>Download agent</span><strong id="download-rail-value">5 Mbps</strong></div><div><span class="legend-swatch unused"></span><span>Unallocated</span><strong id="unused-rail-value">0 Mbps</strong></div></div>
+        </section>
+
+        <div class="metrics-grid" aria-label="Market summary">
+          <div class="metric-card"><p>Capacity in use</p><strong id="used-value">10 <span>/ 10 Mbps</span></strong><small>Includes baseline bandwidth</small></div>
+          <div class="metric-card"><p>Accepted obligations</p><strong id="cost-value">24 <span>credits</span></strong><small>For the latest simulated round</small></div>
+          <div class="metric-card"><p>Admitted agents</p><strong>02 <span>test agents</span></strong><small>Both keep a 2 Mbps baseline</small></div>
+        </div>
+
+        <div class="commerce-grid">
+          <section class="panel" aria-labelledby="devices-title">
+            <div class="panel-heading"><div><p class="section-kicker">DEVICE CONNECTIONS</p><h2 id="devices-title">Which devices are here?</h2></div></div>
+            <p class="history-description">This shows connections to the local demo. It cannot list every device on your Wi-Fi until a router is integrated.</p>
+            <div id="device-list" class="device-list" aria-live="polite"><p>Checking devices…</p></div>
+          </section>
+          <section class="panel" aria-labelledby="pricing-title">
+            <div class="panel-heading"><div><p class="section-kicker">USAGE PRICING</p><h2 id="pricing-title">Price per GB</h2></div><span class="panel-meta">TEST CREDITS</span></div>
+            <p class="history-description">Set a usage rate per GB. Auction bids choose priority; local lab bytes create a separate quote. No money moves.</p>
+            <form id="pricing-form" class="pricing-form"><label for="price-per-gb">Test credits per GB</label><div><input id="price-per-gb" name="price_per_gb" type="number" min="1" max="100" step="1" value="2" required><button type="submit" class="button-primary">Save price</button></div></form>
+            <div class="usage-summary"><span>Measured premium data</span><strong id="usage-gb">0.000 GB</strong><span>Quoted earnings</span><strong id="quoted-earnings">0.000 test credits</strong></div>
+            <p id="pricing-status" class="pricing-note" role="status">Payment is not connected.</p>
+          </section>
+        </div>
+
+        <section class="measurement-panel" aria-labelledby="measurement-title">
+          <div><p class="section-kicker">REAL TRAFFIC · LOCAL LAB</p><h2 id="measurement-title">Measure the test streams</h2><p>Send bytes through two isolated loopback streams and compare measured throughput with the auction allocation. This does not measure your Wi-Fi or router.</p></div>
+          <div class="measurement-values"><div><span>Meeting received</span><strong id="meeting-measured">—</strong><small id="meeting-sent">Sender: —</small></div><div><span>Download received</span><strong id="download-measured">—</strong><small id="download-sent">Sender: —</small></div></div>
+          <div class="measurement-action"><button type="button" class="button-primary" id="measure-button">Measure lab traffic</button><span id="measurement-status" role="status">No measurement yet</span></div>
+        </section>
+
+        <section id="market" class="market-section" aria-labelledby="market-title">
+          <div class="section-heading"><div><p class="section-kicker">MARKET ROUND</p><h2 id="market-title">Set demand. Clear the round.</h2></div><p>Each round lasts 10 seconds in the proposed system. Here, you can step through rounds manually.</p></div>
+          <div class="market-grid">
+            <article class="agent-card meeting-card" aria-labelledby="meeting-title"><div class="agent-top"><span class="agent-symbol meeting-symbol" aria-hidden="true">◉</span><span class="agent-state" id="meeting-state">BIDDING</span></div><h3 id="meeting-title">Meeting agent</h3><p>Protect a latency-sensitive video call.</p><div class="agent-allocation"><strong id="meeting-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="meeting-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="meeting-bid">Bid per extra Mbps <strong id="meeting-bid-value">6 credits</strong></label><input type="range" id="meeting-bid" min="1" max="8" value="6"><label class="toggle-row" for="meeting-active"><span>Meeting in progress</span><span class="switch"><input type="checkbox" id="meeting-active" checked><span class="switch-track"></span></span></label></article>
+            <article class="agent-card download-card" aria-labelledby="download-title"><div class="agent-top"><span class="agent-symbol download-symbol" aria-hidden="true">↓</span><span class="agent-state">BIDDING</span></div><h3 id="download-title">Download agent</h3><p>Use available capacity for a file transfer.</p><div class="agent-allocation"><strong id="download-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="download-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="download-bid">Bid per extra Mbps <strong id="download-bid-value">2 credits</strong></label><input type="range" id="download-bid" min="1" max="8" value="2"><div class="agent-footer"><span>Maximum request</span><strong>6 extra Mbps</strong></div></article>
+          </div>
+          <div class="round-controls"><div><strong>Next decision</strong><span id="next-hint">Meeting and download will bid for the 6 Mbps pool.</span></div><div class="button-group"><button type="button" class="button-secondary" id="reset-button">Reset demo</button><button type="button" class="button-secondary" id="auto-button">Run buyer agents</button><button type="button" class="button-primary" id="run-button">Clear manual round</button></div></div>
+          <div class="agent-controls"><div><strong>Signed device agents</strong><span id="pending-agents">No signed bids pending</span></div><button type="button" class="button-secondary" id="clear-agents-button" disabled>Clear signed bids</button></div>
+        </section>
+
+        <div class="lower-grid">
+          <section class="panel" aria-labelledby="activity-title"><div class="panel-heading"><div><p class="section-kicker">DECISION LOG</p><h2 id="activity-title">Latest result</h2></div><span class="panel-meta">SIMULATED</span></div><div id="activity-log" class="activity-log" aria-live="polite"></div></section>
+          <section id="policies" class="panel policy-panel" aria-labelledby="policy-title"><div class="panel-heading"><div><p class="section-kicker">GUARDRAILS</p><h2 id="policy-title">Limits stay in control.</h2></div></div><div class="policy-list"><div><span>Baseline per agent</span><strong>2 Mbps</strong></div><div><span>Meeting extra cap</span><strong>5 Mbps</strong></div><div><span>Download extra cap</span><strong>6 Mbps</strong></div><div><span>Cost cap per round</span><strong>20 credits</strong></div><div><span>Session budget</span><strong>100 credits each</strong></div></div><p class="policy-note">Bids above policy limits are reduced or rejected by the auction. Spending shown here is simulated and never moves money.</p></section>
+        </div>
+        <section class="panel history-panel" aria-labelledby="history-title"><div class="panel-heading"><div><p class="section-kicker">LEASE HISTORY</p><h2 id="history-title">Recorded obligations</h2></div><span class="panel-meta">NO PAYMENT MADE</span></div><p class="history-description">Unique lease records from the local audit database. Lab checks compare sender and receiver bytes. Router service verification and Hedera settlement remain pending.</p><div id="history-list" class="history-list" aria-live="polite"><p>No leases recorded yet. Clear a round to create one.</p></div></section>
+        <footer>BandwidthX prototype <span>·</span> Allocations are simulated, not measured throughput or network service.</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

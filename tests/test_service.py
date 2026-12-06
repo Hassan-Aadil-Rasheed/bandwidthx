@@ -1,0 +1,160 @@
+import json
+import threading
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from bandwidthx.server import MarketHTTPServer
+from bandwidthx.service import MarketService
+from bandwidthx.controller import DryRunController
+from bandwidthx.lab import Measurement
+
+
+class ServiceTests(unittest.TestCase):
+    def test_round_uses_engine_and_budget(self):
+        market = MarketService()
+        first = market.snapshot()
+        self.assertEqual(first["allocations"]["meeting"]["total_mbps"], 2)
+        second = market.clear_round(meeting_active=False, meeting_price=6, download_price=2)
+        self.assertEqual(second["round_number"], 1)
+        self.assertEqual(second["allocations"]["meeting"]["total_mbps"], 2)
+        self.assertEqual(second["allocations"]["download"]["total_mbps"], 8)
+        self.assertEqual(second["spent"]["download"], 12)
+        self.assertEqual(market.reset()["round_number"], 0)
+
+    def test_invalid_prices_leave_state_unchanged(self):
+        market = MarketService()
+        with self.assertRaisesRegex(ValueError, "prices"):
+            market.clear_round(meeting_active=True, meeting_price=True, download_price=2)
+        self.assertEqual(market.snapshot()["round_number"], 0)
+
+    def test_lease_expiry_restores_baseline_without_a_new_bid(self):
+        now = [100.0]
+        controller = DryRunController()
+        market = MarketService(clock=lambda: now[0], controller=controller)
+        initial_restores = controller.restore_count
+        active = market.clear_round(meeting_active=False, meeting_price=6, download_price=2)
+        self.assertEqual(active["lease_status"], "active")
+        self.assertEqual(active["allocations"]["download"]["total_mbps"], 8)
+        now[0] = 109.9
+        self.assertFalse(market.expire_leases())
+        now[0] = 110.0
+        self.assertTrue(market.expire_leases())
+        self.assertEqual(controller.restore_count, initial_restores + 1)
+        expired = market.snapshot()
+        self.assertEqual(expired["lease_status"], "expired")
+        self.assertEqual([a["total_mbps"] for a in expired["allocations"].values()], [2, 2])
+        self.assertEqual(expired["spent"]["download"], 12)
+        self.assertFalse(market.expire_leases())
+
+    def test_lab_verification_records_sender_and_receiver(self):
+        market = MarketService()
+        observed = market.clear_round(meeting_active=False, meeting_price=6, download_price=2)
+        value = Measurement("download", 1_500_000, 1.5, 8.0, 1_500_000, 8.0)
+        statuses = market.record_lab_measurements(observed, {"download": value})
+        self.assertEqual(statuses["download"], "lab_verified")
+        history = market.store.history()
+        self.assertEqual(history["leases"][0]["verification_status"], "lab_verified")
+        self.assertEqual(history["leases"][0]["settlement_status"], "pending_verification")
+        self.assertTrue(market.store.audit_integrity())
+
+
+class HTTPTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = MarketHTTPServer(("127.0.0.1", 0))
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join()
+
+    def request_json(self, path, data=None, origin=None):
+        headers = {"Content-Type": "application/json"} if data is not None else {}
+        if origin:
+            headers["Origin"] = origin
+        request = Request(self.base + path, data=json.dumps(data).encode() if data is not None else None,
+                          headers=headers)
+        with urlopen(request) as response:
+            return json.load(response)
+
+    def test_page_and_api_round(self):
+        with urlopen(self.base + "/") as response:
+            self.assertIn(b"BandwidthX", response.read())
+        result = self.request_json("/api/round", {"meeting_active": False,
+                                                  "meeting_price": 6, "download_price": 2})
+        self.assertEqual(result["allocations"]["download"]["total_mbps"], 8)
+        self.assertEqual(self.request_json("/api/state")["round_number"], result["round_number"])
+        self.assertGreaterEqual(len(self.request_json("/api/history")["leases"]), 1)
+
+    def test_measured_lab_traffic_tracks_allocation(self):
+        self.request_json("/api/reset", {})
+        baseline = self.request_json("/api/measurements")["measurements"]
+        self.assertGreater(baseline["download"]["throughput_mbps"], 1.4)
+        result = self.request_json("/api/round", {"meeting_active": False,
+                                                  "meeting_price": 6, "download_price": 2})
+        self.assertEqual(result["allocations"]["download"]["total_mbps"], 8)
+        premium = self.request_json("/api/measurements")["measurements"]
+        self.assertGreater(premium["download"]["throughput_mbps"],
+                           baseline["download"]["throughput_mbps"] * 2)
+        self.request_json("/api/reset", {})
+
+    def test_invalid_body_and_cross_origin_are_rejected(self):
+        with self.assertRaises(HTTPError) as invalid:
+            self.request_json("/api/round", {"meeting_active": "false",
+                                             "meeting_price": 6, "download_price": 2})
+        self.assertEqual(invalid.exception.code, 400)
+        with self.assertRaises(HTTPError) as forbidden:
+            self.request_json("/api/reset", {}, origin="https://example.com")
+        self.assertEqual(forbidden.exception.code, 403)
+
+    def test_signed_agent_bids_and_replay_rejection(self):
+        self.request_json("/api/reset", {})
+        bids = {
+            "meeting": {"seller_id": "test-gateway", "requested_extra_mbps": 3,
+                        "bid_per_mbps": 6, "max_total_bid": 18, "lease_seconds": 10},
+            "download": {"seller_id": "test-gateway", "requested_extra_mbps": 6,
+                         "bid_per_mbps": 2, "max_total_bid": 12, "lease_seconds": 10},
+        }
+        for agent_id, bid in bids.items():
+            body = json.dumps(bid, separators=(",", ":")).encode()
+            headers = {"Content-Type": "application/json"}
+            headers.update(self.server.auth.sign(agent_id, "POST", "/api/agent/bid", body))
+            request = Request(self.base + "/api/agent/bid", data=body, headers=headers)
+            with urlopen(request) as response:
+                self.assertTrue(json.load(response)["accepted_for_review"])
+            with self.assertRaises(HTTPError) as replay:
+                urlopen(request)
+            self.assertEqual(replay.exception.code, 401)
+        cleared = self.request_json("/api/round", {"source": "signed_agents"})
+        self.assertEqual(cleared["allocations"]["meeting"]["total_mbps"], 5)
+        self.assertEqual(cleared["allocations"]["download"]["total_mbps"], 5)
+        self.request_json("/api/reset", {})
+
+    def test_automatic_round_uses_lab_measurements(self):
+        self.request_json("/api/reset", {})
+        result = self.request_json("/api/auto/round", {"meeting_active": True})
+        self.assertEqual(result["allocations"]["meeting"]["total_mbps"], 5)
+        self.assertEqual(result["allocations"]["download"]["total_mbps"], 5)
+        self.assertIn("measured throughput", result["decision_reasons"]["meeting"])
+        self.request_json("/api/reset", {})
+
+    def test_devices_and_pricing_endpoints_label_demo_status(self):
+        devices = self.request_json("/api/devices")
+        self.assertFalse(devices["router_clients_available"])
+        self.assertEqual(devices["devices"][0]["status"], "connected")
+        price = self.request_json("/api/pricing", {"price_per_gb": 4})
+        self.assertEqual(price["price_per_gb"], 4)
+        self.assertEqual(price["payment_status"], "demo_only")
+        self.assertEqual(self.request_json("/api/pricing")["price_per_gb"], 4)
+        with self.assertRaises(HTTPError) as invalid:
+            self.request_json("/api/pricing", {"price_per_gb": -1})
+        self.assertEqual(invalid.exception.code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

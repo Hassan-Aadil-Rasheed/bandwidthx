@@ -1,0 +1,289 @@
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  let state = null;
+  let busy = false;
+
+  function clearMeasurements() {
+    $("meeting-measured").textContent = "—";
+    $("download-measured").textContent = "—";
+    $("meeting-sent").textContent = "Sender: —";
+    $("download-sent").textContent = "Sender: —";
+    $("measurement-status").textContent = "Measure this allocation to see real lab throughput.";
+  }
+
+  async function loadHistory() {
+    const data = await request("/api/history");
+    const bytes = data.usage.buyer_bytes;
+    const millicredits = data.usage.quoted_millicredits;
+    $("usage-gb").textContent = `${(bytes / 1_000_000_000).toFixed(3)} GB`;
+    $("quoted-earnings").textContent = `${(millicredits / 1000).toFixed(3)} test credits`;
+    const list = $("history-list");
+    list.replaceChildren();
+    if (!data.leases.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No leases recorded yet. Clear a round to create one.";
+      list.append(empty);
+      return;
+    }
+    for (const lease of data.leases.slice(0, 8)) {
+      const row = document.createElement("div");
+      row.className = "history-row";
+      const title = document.createElement("strong");
+      title.textContent = `${lease.agent_id} · ${lease.extra_mbps} extra Mbps`;
+      const details = document.createElement("span");
+      details.textContent = `${lease.accepted_cost} test credits · ${lease.verification_status.replaceAll("_", " ")} · ${lease.settlement_status.replaceAll("_", " ")}`;
+      row.append(title, details);
+      list.append(row);
+    }
+  }
+
+  async function loadDevices() {
+    const data = await request("/api/devices");
+    const list = $("device-list");
+    list.replaceChildren();
+    for (const device of data.devices) {
+      const row = document.createElement("div");
+      row.className = "device-row";
+      const name = document.createElement("strong");
+      name.textContent = device.name;
+      const status = document.createElement("span");
+      status.textContent = device.status;
+      row.append(name, status);
+      list.append(row);
+    }
+  }
+
+  async function loadPricing() {
+    const data = await request("/api/pricing");
+    $("price-per-gb").value = data.price_per_gb;
+  }
+
+  async function request(path, body) {
+    const response = await fetch(path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store"
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+    return data;
+  }
+
+  function setError(message) {
+    const banner = $("error-banner");
+    banner.textContent = message;
+    banner.hidden = !message;
+  }
+
+  function setBusy(value) {
+    busy = value;
+    $("run-button").disabled = value || !state;
+    $("reset-button").disabled = value;
+    $("auto-button").disabled = value || !state;
+    $("measure-button").disabled = value || !state;
+    $("clear-agents-button").disabled = value || !state || !state.pending_agents.length;
+  }
+
+  function addLog(title, detail, className = "") {
+    const entry = document.createElement("div");
+    entry.className = `log-entry ${className}`;
+    const dot = document.createElement("span");
+    dot.className = "log-dot";
+    const content = document.createElement("div");
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const description = document.createElement("p");
+    description.textContent = detail;
+    content.append(heading, description);
+    entry.append(dot, content);
+    $("activity-log").append(entry);
+  }
+
+  function updateControls() {
+    $("meeting-bid-value").textContent = `${$("meeting-bid").value} credits`;
+    $("download-bid-value").textContent = `${$("download-bid").value} credits`;
+    const meetingOn = $("meeting-active").checked;
+    $("meeting-state").textContent = meetingOn ? "BIDDING" : "IDLE";
+    $("meeting-state").classList.toggle("idle", !meetingOn);
+    $("next-hint").textContent = meetingOn
+      ? "Meeting and download will bid for the 6 Mbps pool."
+      : "Meeting keeps its baseline; download can bid for the extra pool.";
+  }
+
+  function render(data, syncControls = false) {
+    state = data;
+    if (syncControls) {
+      $("meeting-bid").value = data.prices.meeting;
+      $("download-bid").value = data.prices.download;
+      $("meeting-active").checked = data.meeting_active;
+    }
+    updateControls();
+    let used = 0;
+    let cost = 0;
+    for (const id of ["meeting", "download"]) {
+      const allocation = data.allocations[id];
+      used += allocation.total_mbps;
+      cost += allocation.accepted_cost;
+      $(id + "-total").textContent = allocation.total_mbps;
+      $(id + "-breakdown").textContent = `${allocation.baseline_mbps} baseline + ${allocation.extra_mbps} extra`;
+      $(id + "-rail-value").textContent = `${allocation.total_mbps} Mbps`;
+      document.querySelector(`.rail-${id}`).style.width = `${allocation.total_mbps / data.capacity_mbps * 100}%`;
+    }
+    $("unused-rail-value").textContent = `${data.unused_mbps} Mbps`;
+    document.querySelector(".rail-unused").style.width = `${data.unused_mbps / data.capacity_mbps * 100}%`;
+    $("capacity-rail").setAttribute("aria-label", `Meeting ${data.allocations.meeting.total_mbps} Mbps, download ${data.allocations.download.total_mbps} Mbps, unused ${data.unused_mbps} Mbps`);
+    $("used-value").innerHTML = `${used} <span>/ ${data.capacity_mbps} Mbps</span>`;
+    $("cost-value").innerHTML = `${cost} <span>credits</span>`;
+    const leaseLabel = { sample: "sample", active: "lease active", expired: "lease expired", baseline: "baseline" };
+    $("round-badge").textContent = `Round ${data.round_number} · ${leaseLabel[data.lease_status] || data.lease_status}`;
+    $("pending-agents").textContent = data.pending_agents.length
+      ? `${data.pending_agents.join(" and ")} ${data.pending_agents.length === 1 ? "bid" : "bids"} ready`
+      : "No signed bids pending";
+    $("activity-log").replaceChildren();
+    addLog(`Meeting: ${data.allocations.meeting.extra_mbps} extra Mbps awarded`,
+      `${data.allocations.meeting.accepted_cost} test credits accepted · ${data.spent.meeting} used this session`);
+    addLog(`Download: ${data.allocations.download.extra_mbps} extra Mbps awarded`,
+      `${data.allocations.download.accepted_cost} test credits accepted · ${data.spent.download} used this session`);
+    addLog("Baseline reserved first", "4 Mbps reserved across the two admitted agents.");
+    for (const [agent, reason] of data.rejected) addLog(`${agent} bid rejected`, reason, "rejected-entry");
+    for (const [agent, reason] of Object.entries(data.decision_reasons || {}))
+      addLog(`${agent} decision`, reason);
+    setBusy(false);
+  }
+
+  async function clearRound() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await request("/api/round", {
+        meeting_active: $("meeting-active").checked,
+        meeting_price: Number($("meeting-bid").value),
+        download_price: Number($("download-bid").value)
+      });
+      render(data);
+      clearMeasurements();
+      loadHistory().catch(() => setError("Round cleared, but history could not load."));
+    } catch (error) {
+      setError(`Could not clear the round: ${error.message}`);
+      setBusy(false);
+    }
+  }
+
+  async function reset() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      render(await request("/api/reset", {}), true);
+      clearMeasurements();
+      loadHistory().catch(() => setError("Demo reset, but history could not load."));
+    } catch (error) {
+      setError(`Could not reset the demo: ${error.message}`);
+      setBusy(false);
+    }
+  }
+
+  async function clearSignedBids() {
+    if (busy || !state?.pending_agents.length) return;
+    setBusy(true);
+    setError("");
+    try {
+      render(await request("/api/round", { source: "signed_agents" }), true);
+      clearMeasurements();
+      loadHistory().catch(() => setError("Signed bids cleared, but history could not load."));
+    } catch (error) {
+      setError(`Could not clear signed bids: ${error.message}`);
+      setBusy(false);
+    }
+  }
+
+  async function runBuyerAgents() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      render(await request("/api/auto/round", {
+        meeting_active: $("meeting-active").checked
+      }), true);
+      clearMeasurements();
+      loadHistory().catch(() => setError("Buyer round cleared, but history could not load."));
+    } catch (error) {
+      setError(`Buyer agents could not run: ${error.message}`);
+      setBusy(false);
+    }
+  }
+
+  $("meeting-bid").addEventListener("input", updateControls);
+  $("download-bid").addEventListener("input", updateControls);
+  $("meeting-active").addEventListener("change", updateControls);
+  $("run-button").addEventListener("click", clearRound);
+  $("reset-button").addEventListener("click", reset);
+  $("clear-agents-button").addEventListener("click", clearSignedBids);
+  $("auto-button").addEventListener("click", runBuyerAgents);
+  $("pricing-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = $("pricing-form").querySelector("button");
+    button.disabled = true;
+    try {
+      const value = Number($("price-per-gb").value);
+      const result = await request("/api/pricing", { price_per_gb: value });
+      $("pricing-status").textContent = `Saved: ${result.price_per_gb} test credits per GB. No payment made.`;
+    } catch (error) {
+      $("pricing-status").textContent = `Could not save price: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $("measure-button").addEventListener("click", async () => {
+    if (busy) return;
+    $("measure-button").disabled = true;
+    $("measurement-status").textContent = "Measuring for 1.5 seconds…";
+    try {
+      const data = await request("/api/measurements");
+      $("meeting-measured").textContent = `${data.measurements.meeting.throughput_mbps.toFixed(2)} Mbps`;
+      $("download-measured").textContent = `${data.measurements.download.throughput_mbps.toFixed(2)} Mbps`;
+      $("meeting-sent").textContent = `Sender: ${data.measurements.meeting.seller_throughput_mbps.toFixed(2)} Mbps`;
+      $("download-sent").textContent = `Sender: ${data.measurements.download.seller_throughput_mbps.toFixed(2)} Mbps`;
+      const verified = Object.values(data.verification).filter((status) => status === "lab_verified").length;
+      $("measurement-status").textContent = verified
+        ? `${verified} local lab lease check${verified === 1 ? "" : "s"} passed. Router service is unverified.`
+        : "Measured local test streams; no active premium lease was verified.";
+      loadHistory().catch(() => {});
+    } catch (error) {
+      $("measurement-status").textContent = `Measurement failed: ${error.message}`;
+    } finally {
+      $("measure-button").disabled = false;
+    }
+  });
+  for (const link of document.querySelectorAll(".nav-link")) {
+    link.addEventListener("click", () => {
+      document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
+      link.classList.add("active");
+    });
+  }
+  setBusy(true);
+  request("/api/state").then((data) => {
+    render(data, true);
+    setError("");
+    loadHistory().catch(() => {});
+    loadDevices().catch(() => {});
+    loadPricing().catch(() => {});
+  }).catch(() => {
+    setBusy(false);
+    setError("The local auction API is unavailable. Start it with: python -m bandwidthx.server");
+  });
+  setInterval(async () => {
+    if (busy || !state) return;
+    try {
+      render(await request("/api/state"));
+      loadDevices().catch(() => {});
+      setError("");
+    } catch {
+      setError("The local auction API is unavailable. Restart it with: python -m bandwidthx.server");
+    }
+  }, 2000);
+})();

@@ -46,6 +46,7 @@ ASSETS = {
     "/network-canvas.js": ("network-canvas.js", "text/javascript; charset=utf-8"),
     "/landing.css": ("landing.css", "text/css; charset=utf-8"),
     "/landing-v2.css": ("landing-v2.css", "text/css; charset=utf-8"),
+    "/landing-flow.css": ("landing-flow.css", "text/css; charset=utf-8"),
 }
 
 
@@ -258,13 +259,17 @@ class MarketHandler(BaseHTTPRequestHandler):
                     gate.stop()
                 elif action == "capacity":
                     gate.set_capacity(data.get("capacity_mbps"))
+                elif action == "agent_interval":
+                    gate.priority_agent.set_interval(data.get("interval_seconds"))
+                elif action == "agent_run":
+                    gate.priority_agent.run()
                 elif action == "client":
                     gate.update_client(
                         str(data.get("ip", "")),
                         top_up=data.get("top_up"), empty=data.get("empty") is True,
                         priority=data["priority"] if "priority" in data else "unchanged")
                 else:
-                    raise ValueError("action must be start, stop, capacity or client")
+                    raise ValueError("action must be start, stop, capacity, client, agent_interval or agent_run")
                 result = gate.snapshot()
             elif path == "/api/devices/scan":
                 if data:

@@ -70,6 +70,28 @@
             <div class="gate-kpi-pay"><span>x402 payments received</span><strong id="gate-payments">0</strong><small id="gate-payments-sub">0.000 test credits</small></div>
             <div><span>Price</span><strong id="gate-price">—</strong><small>test credits per MB</small></div>
           </div>
+          <div class="panel gate-agent">
+            <div class="panel-heading">
+              <div><p class="section-kicker">PRIORITY AGENT</p><h2>Re-ranks devices and pays its own way</h2></div>
+              <div class="agent-controls-row"><span id="agent-next">next review —</span>
+                <div class="agent-interval" role="group" aria-label="Review interval"><button type="button" data-interval="15">15 s</button><button type="button" data-interval="60">1 min</button><button type="button" data-interval="300">5 min</button></div>
+                <button type="button" id="agent-run" class="button-secondary">Run now</button></div>
+            </div>
+            <div class="agent-cols">
+              <div class="agent-pnl">
+                <div><span>Revenue share</span><strong id="agent-revenue">0.000</strong><small id="agent-fee">25% of x402 payments</small></div>
+                <div><span>Spent on API tokens</span><strong id="agent-spent">0.000</strong><small>paid to the relayer</small></div>
+                <div class="agent-net"><span>Agent net</span><strong id="agent-net">0.000</strong><small id="agent-runs">0 reviews</small></div>
+              </div>
+              <div class="agent-relayer">
+                <div class="relayer-head"><span>Relayer · API token allowance</span><strong id="relayer-tokens">—</strong></div>
+                <div class="relayer-gauge"><i id="relayer-bar"></i><b id="relayer-low"></b></div>
+                <small id="relayer-meta">—</small>
+                <ul id="relayer-alerts" class="relayer-alerts"></ul>
+              </div>
+              <ol id="agent-log" class="agent-log"><li class="gate-empty">The agent reviews traffic once the gate is running.</li></ol>
+            </div>
+          </div>
           <div class="gate-grid">
             <div class="panel">
               <div class="panel-heading"><div><p class="section-kicker">PRIORITY THROTTLING</p><h2>Who gets the bandwidth</h2></div></div>

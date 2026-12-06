@@ -744,6 +744,7 @@
 
   function renderGate(data) {
     gateState = data;
+    renderAgent(data.agent);
     const icons = window.BandwidthIcons;
     $("gate-toggle").textContent = data.running ? "Stop Wi-Fi gate" : "Start Wi-Fi gate";
     $("gate-toggle").classList.toggle("is-running", data.running);
@@ -781,7 +782,7 @@
           <article class="gate-client type-${c.device_type}${c.blocked ? " is-blocked" : ""}">
             <header>
               ${icons.svg(c.device_type)}
-              <div><strong>${c.name.replace(/[<>&"]/g, "")}</strong><span>${c.ip} · ${c.connections} connection${c.connections === 1 ? "" : "s"}</span></div>
+              <div><strong>${c.name.replace(/[<>&"]/g, "")} <em class="agent-mult m-${String(c.multiplier).replace(".", "_")}">agent ×${c.multiplier}</em></strong><span>${c.ip} · ${c.connections} connection${c.connections === 1 ? "" : "s"} · ${c.verdict}</span></div>
               <div class="gate-share"><strong>${c.allocated_mbps.toFixed(2)}</strong><span>Mbps · ${share.toFixed(0)}% share</span></div>
             </header>
             ${flows}
@@ -814,12 +815,39 @@
     }
   }
 
+  function renderAgent(a) {
+    if (!a) return;
+    $("agent-next").textContent = gateState?.running ? `next review in ${a.next_run_in}s` : "starts with the gate";
+    for (const b of document.querySelectorAll(".agent-interval button"))
+      b.classList.toggle("active", Number(b.dataset.interval) === a.interval_seconds);
+    $("agent-revenue").textContent = credits(a.revenue_millicredits);
+    $("agent-fee").textContent = `${Math.round(a.fee_share * 100)}% of x402 payments`;
+    $("agent-spent").textContent = credits(a.spent_millicredits);
+    $("agent-net").textContent = `${a.net_millicredits >= 0 ? "+" : ""}${credits(a.net_millicredits)}`;
+    $("agent-net").parentElement.classList.toggle("is-negative", a.net_millicredits < 0);
+    $("agent-runs").textContent = `${a.runs} review${a.runs === 1 ? "" : "s"} · wallet ${credits(a.wallet_millicredits)}`;
+    const r = a.relayer, full = Math.max(10000, r.tokens);
+    $("relayer-tokens").textContent = `${r.tokens.toLocaleString()} tokens`;
+    $("relayer-bar").style.width = `${Math.min(100, 100 * r.tokens / full)}%`;
+    $("relayer-bar").classList.toggle("is-low", r.tokens < r.low_water);
+    $("relayer-low").style.left = `${100 * r.low_water / full}%`;
+    $("relayer-meta").textContent = `${credits(r.price_per_1k)} credits per 1k tokens · funded ${credits(r.funded_millicredits)} · alert below ${r.low_water.toLocaleString()}`;
+    $("relayer-alerts").innerHTML = r.alerts.map((x) => `<li class="alert-${x.kind}">${x.text} <span>${ago(x.time)}</span></li>`).join("") || `<li class="gate-empty">No alerts yet.</li>`;
+    $("agent-log").innerHTML = a.decisions.map((d) => `<li class="${d.status === "ran" ? "" : "is-skipped"}">
+        <strong>${d.status === "ran" ? `Reviewed ${d.reviewed} device${d.reviewed === 1 ? "" : "s"}` : d.status}</strong>
+        <span>${d.tokens} tokens · fee +${credits(d.fee_millicredits)}${d.funded_tokens ? ` · bought ${d.funded_tokens.toLocaleString()} tokens` : ""} · ${ago(d.time)}</span>
+        ${d.changes.length ? `<em>${d.changes.join(" · ")}</em>` : ""}</li>`).join("") || `<li class="gate-empty">No review yet.</li>`;
+  }
+
   async function loadGate() {
     try { renderGate(await request("/api/gate")); } catch { /* gate view stays as is */ }
   }
   async function gateAction(body) {
     try { renderGate(await request("/api/gate", body)); } catch (error) { setError(error.message); }
   }
+  $("agent-run").addEventListener("click", () => gateAction({ action: "agent_run" }));
+  for (const b of document.querySelectorAll(".agent-interval button"))
+    b.addEventListener("click", () => gateAction({ action: "agent_interval", interval_seconds: Number(b.dataset.interval) }));
   $("gate-toggle").addEventListener("click", () => gateAction({ action: gateState?.running ? "stop" : "start" }));
   $("gate-capacity").addEventListener("input", (e) => { $("gate-capacity-value").textContent = `${e.target.value} Mbps`; });
   $("gate-capacity").addEventListener("change", (e) => gateAction({ action: "capacity", capacity_mbps: Number(e.target.value) }));

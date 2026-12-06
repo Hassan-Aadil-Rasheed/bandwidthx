@@ -1,0 +1,59 @@
+/* Landing: data-flow diagram, legend and tech strip. */
+.flow-section { padding: clamp(48px, 6vw, 88px) clamp(20px, 5vw, 72px); }
+.flow-heading { max-width: 640px; margin-bottom: 26px; }
+.flow-heading h2 { font-family: Outfit, sans-serif; font-weight: 700; letter-spacing: -.045em; font-size: clamp(34px, 4vw, 54px); margin: 8px 0 8px; color: var(--ink); }
+.flow-heading p { color: var(--muted); margin: 0; font-size: 17px; }
+.flow-diagram { background: var(--white); border: 1px solid var(--line); border-radius: 24px; padding: clamp(10px, 2vw, 26px); box-shadow: 0 20px 50px #2421390f; overflow-x: auto; }
+.flow-diagram svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: Outfit, "Segoe UI", sans-serif; }
+
+.flow-node rect { fill: #f8f8fc; stroke: #e1e0ee; stroke-width: 1.5; }
+.flow-node.hub rect { fill: #242139; stroke: #242139; }
+.flow-node.hub .node-title, .flow-node.hub .node-kicker { fill: #fff; }
+.flow-node.hub .node-sub { fill: #c9c4ef; }
+.flow-node.agent rect { fill: #e9f8f4; stroke: #bfe9df; }
+.flow-node.pay rect { fill: #fff2ed; stroke: #f6cbbd; }
+.flow-node.off rect { fill: #fafafa; stroke: #cfcde0; stroke-dasharray: 6 6; }
+.flow-node.off text { fill: #8f8ca6; }
+.node-kicker { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; fill: #6758db; }
+.flow-node.agent .node-kicker { fill: #13866f; }
+.flow-node.pay .node-kicker { fill: #c4553b; }
+.node-title { font-size: 19px; font-weight: 700; fill: #202037; }
+.node-title.big { font-size: 24px; }
+.node-sub { font-size: 13px; fill: #73748b; }
+.node-icon { fill: none; stroke: #6758db; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.flow-link { fill: none; stroke-width: 2.4; stroke-dasharray: 8 7; animation: flow-dash 1.2s linear infinite; }
+.flow-link.traffic { stroke: #6758db; }
+.flow-link.pay { stroke: #ee765b; }
+.flow-link.agent { stroke: #1fae95; animation-duration: 2s; }
+.flow-link.off { stroke: #a7a3bb; animation: none; }
+@keyframes flow-dash { to { stroke-dashoffset: -30; } }
+@media (prefers-reduced-motion: reduce) { .flow-link { animation: none; } }
+
+.flow-label rect { fill: #fff; stroke: #d9d5fb; }
+.flow-label text { font-size: 12px; font-weight: 600; fill: #6758db; text-anchor: middle; }
+.flow-label.coral rect { stroke: #f6cbbd; } .flow-label.coral text { fill: #c4553b; }
+.flow-label.teal rect { stroke: #bfe9df; } .flow-label.teal text { fill: #13866f; }
+.flow-label.grey rect { stroke: #dedce8; } .flow-label.grey text { fill: #8f8ca6; }
+
+.tech rect { fill: #fff; stroke: #e1e0ee; }
+.flow-node.hub .tech rect { fill: #35305a; stroke: #4a4475; }
+.tech text { font-size: 12px; font-weight: 600; fill: #202037; }
+.flow-node.hub .tech text { fill: #fff; }
+.tech circle, .logo-strip i { fill: #6758db; background: #6758db; }
+.py { fill: #3776ab !important; background: linear-gradient(135deg, #3776ab 50%, #ffd43b 50%) !important; }
+.x402 { fill: #ee765b !important; background: #ee765b !important; }
+.hedera { background: #222 !important; }
+.sqlite { fill: #0f80cc !important; background: #0f80cc !important; }
+.win { fill: #0078d4 !important; background: #0078d4 !important; }
+.hmac { fill: #1fae95 !important; }
+.node { background: #5fa04e !important; }
+
+.flow-legend { display: flex; flex-wrap: wrap; gap: 18px; margin: 16px 4px 0; font-size: 13px; color: var(--muted); }
+.flow-legend span::before { content: ""; display: inline-block; width: 22px; height: 0; border-top: 3px dashed; vertical-align: middle; margin-right: 8px; }
+.l-traffic::before { color: #6758db; } .l-pay::before { color: #ee765b; } .l-agent::before { color: #1fae95; } .l-off::before { color: #a7a3bb; }
+
+.logo-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.logo-strip span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; background: var(--white); border: 1px solid var(--line); border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--ink); }
+.logo-strip i { width: 14px; height: 14px; border-radius: 50%; }
+.logo-strip .hedera { border-radius: 4px; }

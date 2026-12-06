@@ -1,4 +1,48 @@
-# BandwidthX prototype
+# BandwidthX
+
+**Fair Wi-Fi for crowded rooms.** Every device pays per megabyte over x402, and a self-funding agent hands the bandwidth to whoever needs it most, like the team uploading its hackathon video at 10:29.
+
+```mermaid
+flowchart LR
+  P[Phones & laptops] -- traffic via proxy --> G[Wi-Fi gate<br/>meter · throttle]
+  G -- throttled relay --> I[Internet]
+  G -- 1 MB used --> M[x402 merchant<br/>402 → signed → receipt]
+  M -- +1 MB paid --> G
+  M -- receipt --> A[(Audit chain<br/>SHA-256 · SQLite)]
+  M -- 25% revenue --> PA[Priority agent<br/>re-ranks every 1–5 min]
+  PA -- weights ×0.5–1.5 --> G
+  PA -- pays credits --> R[Relayer<br/>credits → API tokens]
+  R -- tokens · low alerts --> PA
+  M -. settlement off .-> H[Hedera Testnet<br/>@x402/hedera]
+```
+
+## What it does
+
+| | |
+| --- | --- |
+| **Pay per MB** | Each device pays one megabyte at a time: `402` + `PAYMENT-REQUIRED` → signed `PAYMENT-SIGNATURE` → `PAYMENT-RESPONSE` receipt. The live feed shows every payment. |
+| **Priority throttling** | Submission sites ×10, calls ×6, browsing ×3, games ×1.5, streaming ×1. Unused share flows to whoever needs it. |
+| **Self-funding agent** | Every 15 s, 1 min or 5 min it re-ranks devices from their traffic, keeps 25% of x402 revenue and buys API tokens from a relayer that alerts when the allowance runs low. |
+| **Device scan** | Finds phones, laptops and TVs on the Wi-Fi, with the evidence for each label. |
+| **Live network** | Real adapter traffic on an interactive map. |
+| **Agent market** | Signed buyer agents bid for extra Mbps in a budget-capped auction. |
+
+## Run it
+
+```powershell
+python -m bandwidthx.server
+```
+
+Open http://127.0.0.1:8000, go to **Wi-Fi gate**, click **Start**, then set a phone's Wi-Fi proxy to *Manual* with the laptop's address and port `8888`. Tests: `python -m unittest discover -s tests`.
+
+## Honest limits
+
+- Payments settle in **test credits** checked by the gate, not on Hedera. The `@x402/hedera` server and Testnet wallet panel are built but stay off until an eligible account holder configures accounts.
+- Only traffic through the proxy is metered or throttled. The home router is not controlled.
+- The agent's token use is metered by the relayer; its decisions come from a deterministic rule, not a hosted model.
+
+<details>
+<summary>Full technical notes</summary>
 
 BandwidthX explores a market for temporary bandwidth on a shared, **authorized** network. This repository contains a deterministic auction, a local API and dashboard, signed buyer bids, a SQLite audit history, and an isolated loopback traffic lab. The lab measures actual bytes through its own test streams. It does not control a router or transfer credits.
 
@@ -105,3 +149,5 @@ The **Wi-Fi gate** page (`/app/wifi`) turns this laptop into a metering proxy fo
 - When a wallet is empty the gate answers `402 Payment Required`.
 
 Limits, stated plainly: payments settle in test credits verified by the gate itself (`bandwidthx:demo-credits`), not Hedera transactions. Only traffic sent through the proxy is metered or throttled; apps that ignore the system proxy or use QUIC bypass it. HTTPS is relayed as an opaque tunnel, so the gate sees host names and byte counts, never page contents.
+
+</details>

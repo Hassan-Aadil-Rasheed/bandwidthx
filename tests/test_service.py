@@ -85,7 +85,8 @@ class HTTPTests(unittest.TestCase):
     def test_page_and_api_round(self):
         with urlopen(self.base + "/") as response:
             landing = response.read()
-            self.assertIn(b"See what your", landing)
+            self.assertIn(b"Fair Wi-Fi for", landing)
+            self.assertIn(b"How it flows", landing)
             self.assertIn(b'href="/landing-v2.css"', landing)
             self.assertNotIn(b"NETWORK INTELLIGENCE", landing)
         for route in ("/app", "/app/network", "/app/devices", "/app/market",
@@ -100,7 +101,7 @@ class HTTPTests(unittest.TestCase):
                 self.assertIn(b'src="/network-canvas.js"', page)
         with urlopen(self.base + "/network-canvas.js") as response:
             self.assertIn(b"class NetworkCanvas", response.read())
-        for asset in ("/landing-v2.css", "/studio-theme.css", "/dashboard.css"):
+        for asset in ("/landing-v2.css", "/landing-flow.css", "/studio-theme.css", "/dashboard.css"):
             with urlopen(self.base + asset) as response:
                 self.assertEqual(response.status, 200)
         result = self.request_json("/api/round", {"meeting_active": False,

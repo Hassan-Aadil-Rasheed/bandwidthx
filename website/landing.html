@@ -4,20 +4,110 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f6fa">
-  <meta name="description" content="BandwidthX is a local prototype for exploring live laptop network activity and a fair bandwidth market.">
-  <title>BandwidthX · See the network. Shape the idea.</title>
+  <meta name="description" content="BandwidthX: pay-as-you-go Wi-Fi. Devices pay per megabyte over x402, and a self-funding agent gives bandwidth to whoever needs it most.">
+  <title>BandwidthX · Fair Wi-Fi for crowded rooms</title>
   <link rel="stylesheet" href="/landing.css">
   <link rel="stylesheet" href="/landing-v2.css">
+  <link rel="stylesheet" href="/landing-flow.css">
 </head>
 <body>
-  <header class="site-header"><a class="logo" href="/" aria-label="BandwidthX home"><span class="logo-bars" aria-hidden="true"><i></i><i></i><i></i></span>bandwidth<span>x</span></a><nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#features">Explore</a><a href="#status">Project status</a></nav><a class="header-cta" href="/app">Open dashboard <span aria-hidden="true">↗</span></a></header>
+  <header class="site-header"><a class="logo" href="/" aria-label="BandwidthX home"><span class="logo-bars" aria-hidden="true"><i></i><i></i><i></i></span>bandwidth<span>x</span></a><nav aria-label="Main navigation"><a href="#flow">How it flows</a><a href="#features">Explore</a><a href="#status">Status</a></nav><a class="header-cta" href="/app/wifi">Open the Wi-Fi gate <span aria-hidden="true">↗</span></a></header>
   <main>
-    <section class="hero" aria-labelledby="hero-title"><div class="hero-copy"><h1 id="hero-title">See what your<br>network is <em>doing.</em></h1><p class="hero-text">A clearer view of device activity, bandwidth use, and the market behind it. Explore real laptop traffic alongside an honest prototype of pay-per-use connectivity.</p><div class="hero-actions"><a class="button-primary" href="/app/network">Explore live network <span aria-hidden="true">↗</span></a><a class="button-quiet" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a></div><p class="hero-footnote">Local prototype · No router control or live payment yet</p></div><div class="hero-art" aria-label="Illustration of a network dashboard"><div class="art-flow"><div class="art-node"><b>◎</b><span>Internet</span></div><div class="art-connector"><i></i><i></i><i></i></div><div class="art-node"><b>▣</b><span>Gateway</span></div><div class="art-connector"><i></i><i></i><i></i></div><div class="art-node active"><b>▤</b><span>Your laptop</span></div></div><div class="art-chart"><div><span>Traffic</span><strong>Illustrative preview</strong></div><svg viewBox="0 0 430 104" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="M0 24H430M0 53H430M0 82H430"/><path class="line-blue" d="M0 78 L32 73 L64 76 L96 49 L128 58 L160 46 L192 68 L224 60 L256 28 L288 35 L320 54 L352 37 L384 45 L430 22"/><path class="line-teal" d="M0 89 L32 86 L64 83 L96 72 L128 77 L160 65 L192 74 L224 68 L256 59 L288 62 L320 70 L352 52 L384 65 L430 50"/></svg><div class="art-chart-legend"><span><i></i> Received</span><span><i></i> Sent</span></div></div><div class="art-bottom"><div><span>Devices</span><strong>Observed locally</strong></div><div><span>Payments</span><strong>Not enabled</strong></div></div></div></section>
-    <section class="proof-strip" aria-label="What the prototype shows"><div><strong>01</strong><span>Real laptop traffic counters</span></div><div><strong>02</strong><span>Recently observed LAN addresses</span></div><div><strong>03</strong><span>Audited usage quotes</span></div></section>
-    <section class="section-block" id="how-it-works"><div class="section-intro"><p class="section-kicker">THE IDEA</p><h2>From traffic to<br><em>understanding.</em></h2><p>BandwidthX combines network observation, a fair allocation model, and clear accounting. Each part is labeled so you can tell a measured result from a proposed feature.</p></div><div class="steps"><article><span>01 / OBSERVE</span><h3>Watch your connection</h3><p>See the laptop’s current receive and send rates, packet counts, and a rolling flow graph.</p></article><article><span>02 / EXPLORE</span><h3>Test a fair market</h3><p>Let meeting and download agents bid for extra capacity while each keeps a baseline connection.</p></article><article><span>03 / ACCOUNT</span><h3>Follow the usage</h3><p>See price per GB and local test credit quotes, with confirmed payments shown separately.</p></article></div></section>
-    <section class="feature-section" id="features"><div class="feature-heading"><p class="section-kicker">EXPLORE THE APP</p><h2>One workspace.<br>Every part in view.</h2></div><div class="feature-grid"><a href="/app/network"><span class="feature-icon">⌁</span><strong>Live network</strong><p>Laptop flow, throughput, packet rates, and a simple path map.</p><small>Open live view ↗</small></a><a href="/app/devices"><span class="feature-icon">▦</span><strong>Devices</strong><p>See addresses this computer recently observed on the local network.</p><small>View devices ↗</small></a><a href="/app/market"><span class="feature-icon">≋</span><strong>Market</strong><p>Try allocations, bids, limits, and the local traffic lab.</p><small>Explore market ↗</small></a><a href="/app/payments"><span class="feature-icon">◈</span><strong>Payments</strong><p>Set a rate per GB and distinguish a quote from a settled payment.</p><small>View activity ↗</small></a></div></section>
-    <section class="status-section" id="status"><div><p class="section-kicker">PROJECT STATUS</p><h2>Built in the open.<br><em>Clear about the limits.</em></h2><p>The dashboard reads the laptop’s adapter and local test records. A ZTE gateway has not been connected for full client visibility or traffic control. Payment settlement is still off.</p></div><a class="button-primary" href="/app">Open the app <span aria-hidden="true">↗</span></a></section>
+    <section class="hero" aria-labelledby="hero-title"><div class="hero-copy"><h1 id="hero-title">Fair Wi-Fi for<br><em>crowded rooms.</em></h1><p class="hero-text">Every device pays per megabyte over x402. A self-funding agent hands the bandwidth to whoever needs it most, like the team uploading at 10:29.</p><div class="hero-actions"><a class="button-primary" href="/app/wifi">Open the Wi-Fi gate <span aria-hidden="true">↗</span></a><a class="button-quiet" href="#flow">See how it flows <span aria-hidden="true">↓</span></a></div><p class="hero-footnote">Runs on one laptop · test credits, not on-chain yet</p></div><div class="hero-art" aria-label="Illustration of the Wi-Fi gate"><div class="art-flow"><div class="art-node"><b>◎</b><span>Internet</span></div><div class="art-connector"><i></i><i></i><i></i></div><div class="art-node active"><b>⌬</b><span>Wi-Fi gate</span></div><div class="art-connector"><i></i><i></i><i></i></div><div class="art-node"><b>▯</b><span>Phones</span></div></div><div class="art-chart"><div><span>Bandwidth share</span><strong>Submission ×10 · YouTube ×1</strong></div><svg viewBox="0 0 430 104" preserveAspectRatio="none" aria-hidden="true"><path class="grid" d="M0 24H430M0 53H430M0 82H430"/><path class="line-blue" d="M0 78 L32 73 L64 76 L96 49 L128 40 L160 30 L192 26 L224 24 L256 22 L288 24 L320 21 L352 23 L384 20 L430 22"/><path class="line-teal" d="M0 50 L32 52 L64 58 L96 72 L128 80 L160 84 L192 86 L224 85 L256 87 L288 86 L320 88 L352 86 L384 87 L430 86"/></svg><div class="art-chart-legend"><span><i></i> Upload to ethglobal.com</span><span><i></i> YouTube</span></div></div><div class="art-bottom"><div><span>x402 payments</span><strong>Per megabyte</strong></div><div><span>Priority agent</span><strong>Pays its own way</strong></div></div></div></section>
+
+    <section class="proof-strip" aria-label="What it does"><div><strong>x402</strong><span>Pay per MB, live receipts</span></div><div><strong>×10</strong><span>Submissions beat streaming</span></div><div><strong>+net</strong><span>Agent funds itself</span></div></section>
+
+    <section class="flow-section" id="flow" aria-labelledby="flow-title">
+      <div class="flow-heading"><p class="section-kicker">HOW IT FLOWS</p><h2 id="flow-title">One gate. Three loops.</h2><p>Traffic, payments and the agent's own budget, end to end.</p></div>
+      <div class="flow-diagram">
+        <svg viewBox="0 0 1200 540" role="img" aria-labelledby="flow-svg-title">
+          <title id="flow-svg-title">Phones send traffic through the Wi-Fi gate to the internet. The gate bills each megabyte through an x402 merchant, which writes receipts to the audit chain and shares revenue with the priority agent. The agent buys API tokens from a relayer and sets device weights. Hedera settlement is wired but off.</title>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6758db"/></marker>
+            <marker id="arrow-coral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ee765b"/></marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1fae95"/></marker>
+            <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a7a3bb"/></marker>
+          </defs>
+
+          <!-- links -->
+          <path class="flow-link traffic" d="M232 260 H418" marker-end="url(#arrow)"/>
+          <path class="flow-link traffic" d="M722 260 H948" marker-end="url(#arrow)"/>
+          <path class="flow-link pay" d="M530 332 V398" marker-end="url(#arrow-coral)"/>
+          <path class="flow-link pay" d="M610 398 V332" marker-end="url(#arrow-coral)"/>
+          <path class="flow-link pay" d="M418 452 H302" marker-end="url(#arrow-coral)"/>
+          <path class="flow-link off" d="M722 452 H878" marker-end="url(#arrow-grey)"/>
+          <path class="flow-link agent" d="M722 420 C 820 420, 820 92, 724 92" marker-end="url(#arrow-teal)"/>
+          <path class="flow-link agent" d="M570 132 V188" marker-end="url(#arrow-teal)"/>
+          <path class="flow-link agent" d="M722 52 H878" marker-end="url(#arrow-teal)"/>
+          <path class="flow-link agent" d="M878 98 H724" marker-end="url(#arrow-teal)"/>
+
+          <!-- link labels -->
+          <g class="flow-label"><rect x="250" y="226" width="150" height="22" rx="11"/><text x="325" y="241">traffic via proxy</text></g>
+          <g class="flow-label"><rect x="760" y="226" width="150" height="22" rx="11"/><text x="835" y="241">throttled relay</text></g>
+          <g class="flow-label coral"><rect x="440" y="354" width="84" height="22" rx="11"/><text x="482" y="369">1 MB used</text></g>
+          <g class="flow-label coral"><rect x="616" y="354" width="100" height="22" rx="11"/><text x="666" y="369">+1 MB paid</text></g>
+          <g class="flow-label coral"><rect x="314" y="420" width="90" height="22" rx="11"/><text x="359" y="435">receipt</text></g>
+          <g class="flow-label grey"><rect x="740" y="464" width="124" height="22" rx="11"/><text x="802" y="479">settlement · off</text></g>
+          <g class="flow-label teal"><rect x="778" y="300" width="132" height="22" rx="11"/><text x="844" y="315">25% revenue</text></g>
+          <g class="flow-label teal"><rect x="586" y="148" width="118" height="22" rx="11"/><text x="645" y="163">weights ×0.5–1.5</text></g>
+          <g class="flow-label teal"><rect x="752" y="22" width="100" height="22" rx="11"/><text x="802" y="37">pays credits</text></g>
+          <g class="flow-label teal"><rect x="742" y="106" width="120" height="22" rx="11"/><text x="802" y="121">tokens · alerts</text></g>
+
+          <!-- nodes -->
+          <g class="flow-node"><rect x="40" y="196" width="192" height="128" rx="18"/>
+            <path class="node-icon" transform="translate(64 220) scale(1.3)" d="M9.5 2.5h5a2.5 2.5 0 0 1 2.5 2.5v14a2.5 2.5 0 0 1-2.5 2.5h-5A2.5 2.5 0 0 1 7 19V5a2.5 2.5 0 0 1 2.5-2.5zM11 18.5h2"/>
+            <path class="node-icon" transform="translate(100 220) scale(1.3)" d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 14.5v-8A1.5 1.5 0 0 1 5.5 5zM2 19h20"/>
+            <text class="node-title" x="64" y="282">Phones &amp; laptops</text><text class="node-sub" x="64" y="304">on the venue Wi-Fi</text></g>
+
+          <g class="flow-node hub"><rect x="420" y="190" width="302" height="142" rx="20"/>
+            <text class="node-kicker" x="446" y="222">WI-FI GATE</text>
+            <text class="node-title big" x="446" y="252">Meter · throttle</text>
+            <text class="node-sub" x="446" y="276">every byte counted, shared by task</text>
+            <g class="tech" transform="translate(446 292)"><rect width="72" height="24" rx="12"/><circle cx="14" cy="12" r="5" class="py"/><text x="24" y="16">Python</text></g>
+            <g class="tech" transform="translate(526 292)"><rect width="100" height="24" rx="12"/><circle cx="14" cy="12" r="5" class="win"/><text x="24" y="16">PowerShell</text></g></g>
+
+          <g class="flow-node"><rect x="950" y="196" width="210" height="128" rx="18"/>
+            <path class="node-icon" transform="translate(974 220) scale(1.3)" d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>
+            <text class="node-title" x="974" y="282">Internet</text><text class="node-sub" x="974" y="304">ethglobal.com · YouTube</text></g>
+
+          <g class="flow-node agent"><rect x="420" y="20" width="302" height="112" rx="18"/>
+            <text class="node-kicker" x="446" y="50">PRIORITY AGENT</text>
+            <text class="node-title" x="446" y="78">Re-ranks every 1–5 min</text>
+            <text class="node-sub" x="446" y="102">boosts uploads, slows streams</text>
+            <text class="node-sub" x="446" y="120">pays for itself</text></g>
+
+          <g class="flow-node agent"><rect x="880" y="20" width="280" height="112" rx="18"/>
+            <text class="node-kicker" x="904" y="50">RELAYER</text>
+            <text class="node-title" x="904" y="78">Credits → API tokens</text>
+            <text class="node-sub" x="904" y="102">alerts when allowance is low</text></g>
+
+          <g class="flow-node pay"><rect x="420" y="400" width="302" height="112" rx="18"/>
+            <text class="node-kicker" x="446" y="430">x402 MERCHANT</text>
+            <text class="node-title" x="446" y="458">402 → signed → receipt</text>
+            <g class="tech" transform="translate(446 474)"><rect width="62" height="24" rx="12"/><circle cx="14" cy="12" r="5" class="x402"/><text x="24" y="16">x402</text></g>
+            <g class="tech" transform="translate(516 474)"><rect width="106" height="24" rx="12"/><circle cx="14" cy="12" r="5" class="hmac"/><text x="24" y="16">HMAC + nonce</text></g></g>
+
+          <g class="flow-node"><rect x="40" y="400" width="260" height="112" rx="18"/>
+            <text class="node-kicker" x="64" y="430">AUDIT CHAIN</text>
+            <text class="node-title" x="64" y="458">SHA-256 hash chain</text>
+            <g class="tech" transform="translate(64 474)"><rect width="74" height="24" rx="12"/><circle cx="14" cy="12" r="5" class="sqlite"/><text x="24" y="16">SQLite</text></g></g>
+
+          <g class="flow-node off"><rect x="880" y="400" width="280" height="112" rx="18"/>
+            <text class="node-kicker" x="904" y="430">HEDERA TESTNET</text>
+            <text class="node-title" x="904" y="458">@x402/hedera</text>
+            <text class="node-sub" x="904" y="482">wired, fail-closed until configured</text></g>
+        </svg>
+      </div>
+      <div class="flow-legend"><span class="l-traffic">Traffic</span><span class="l-pay">Payments</span><span class="l-agent">Agent budget</span><span class="l-off">Not live yet</span></div>
+      <div class="logo-strip" aria-label="Built with">
+        <span><i class="py"></i>Python</span><span><i class="x402"></i>x402</span><span><i class="hedera"></i>Hedera</span><span><i class="sqlite"></i>SQLite</span><span><i class="node"></i>Node · Express</span><span><i class="win"></i>Windows networking</span>
+      </div>
+    </section>
+
+    <section class="feature-section" id="features"><div class="feature-heading"><p class="section-kicker">EXPLORE THE APP</p><h2>Every part, live.</h2></div><div class="feature-grid"><a href="/app/wifi"><span class="feature-icon">⌬</span><strong>Wi-Fi gate</strong><p>Payments, priorities and the agent, as they happen.</p><small>Open ↗</small></a><a href="/app/devices"><span class="feature-icon">▦</span><strong>Devices</strong><p>Phones, laptops and TVs on the Wi-Fi.</p><small>Scan ↗</small></a><a href="/app/network"><span class="feature-icon">⌁</span><strong>Live network</strong><p>Real adapter traffic on a live map.</p><small>Watch ↗</small></a><a href="/app/market"><span class="feature-icon">≋</span><strong>Market</strong><p>Agents bid for extra Mbps.</p><small>Try it ↗</small></a></div></section>
+
+    <section class="status-section" id="status"><div><p class="section-kicker">STATUS</p><h2>Working today.<br><em>Honest about the rest.</em></h2><p>Metering, x402 receipts, priority throttling and the agent run for real through the gate. Payments use test credits; Hedera settlement and router-level control come next.</p></div><a class="button-primary" href="/app/wifi">Open the app <span aria-hidden="true">↗</span></a></section>
   </main>
-  <footer><a class="logo" href="/">bandwidth<span>x</span></a><span>Local network market prototype</span><a href="/app">Dashboard ↗</a></footer>
+  <footer><a class="logo" href="/">bandwidth<span>x</span></a><span>Pay-as-you-go Wi-Fi with x402</span><a href="/app">Dashboard ↗</a></footer>
 </body>
 </html>

@@ -118,3 +118,36 @@ class GateProxyTests(unittest.TestCase):
         self.assertEqual(self.gate.snapshot()["clients"][0]["priority"], "submission")
         with self.assertRaises(ValueError):
             self.gate.update_client(ip, priority="vip")
+
+
+class PriorityAgentTests(unittest.TestCase):
+    def test_agent_reranks_devices_and_funds_its_relayer_from_revenue(self):
+        store = AuditStore()
+        gate = WifiGate(store=store)
+        streamer, uploader = gate.client("192.168.1.20"), gate.client("192.168.1.30")
+        streamer.window_tasks["streaming"] = 9 * MB
+        streamer.window_tasks["browsing"] = MB
+        uploader.window_tasks["submission"] = 4 * MB
+        streamer.paid, uploader.paid = 400, 200
+        agent = gate.priority_agent
+        agent.relayer.tokens = agent.relayer.low_water  # force a top-up this run
+        decision = agent.run()
+        self.assertEqual(decision["status"], "ran")
+        self.assertEqual(streamer.multiplier, 0.5)
+        self.assertEqual(uploader.multiplier, 1.5)
+        self.assertEqual(decision["fee_millicredits"], 150)  # 25% of 600
+        self.assertGreater(decision["funded_tokens"], 0)
+        self.assertEqual(agent.spent, agent.TOP_UP)
+        self.assertEqual(agent.snapshot()["net_millicredits"], 150 - agent.TOP_UP)
+        self.assertEqual(agent.run()["fee_millicredits"], 0)  # revenue is not double counted
+        self.assertTrue(store.audit_integrity())
+        store.close()
+
+    def test_agent_skips_when_it_cannot_buy_tokens(self):
+        gate = WifiGate()
+        agent = gate.priority_agent
+        agent.relayer.tokens = 0
+        self.assertEqual(agent.run()["status"], "skipped: no API tokens")
+        self.assertEqual(agent.relayer.alerts[0]["kind"], "empty")
+        with self.assertRaises(ValueError):
+            agent.set_interval(7)

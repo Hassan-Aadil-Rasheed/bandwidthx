@@ -17,6 +17,12 @@ Payments settle in test credits ("bandwidthx:demo-credits"), verified by the
 gate itself. They are not Hedera transactions; on-chain settlement stays off
 until an eligible account holder configures testnet accounts.
 
+A priority agent reviews each device's traffic on a fixed interval and raises or
+lowers its weight. It keeps a share of x402 revenue, and spends it buying API
+token allowance from a relayer that alerts when the allowance runs low, so it
+pays its own running costs. Token use is metered by the relayer; the decision
+policy itself is a deterministic local rule, not a hosted model call.
+
 Throttling applies only to traffic sent through this proxy. HTTPS is relayed
 as an opaque tunnel: the gate sees the destination host name and byte counts,
 never page contents.
@@ -156,6 +162,129 @@ class Client:
         self.flows: dict[str, Flow] = {}
         self.pay_lock = threading.Lock()
         self.blocked = False
+        self.multiplier = 1.0
+        self.verdict = "not reviewed yet"
+        self.window_tasks: dict[str, int] = collections.Counter()
+
+
+class Relayer:
+    """Sells API token allowance for credits and alerts when it runs low."""
+
+    def __init__(self, tokens: int = 3_500, price_per_1k: int = 2, low_water: int = 2_500):
+        self.tokens = tokens
+        self.price_per_1k = price_per_1k      # millicredits per 1,000 tokens
+        self.low_water = low_water
+        self.funded_millicredits = 0
+        self.tokens_sold = 0
+        self.alerts = collections.deque(maxlen=12)
+
+    def consume(self, tokens: int) -> bool:
+        if self.tokens < tokens:
+            self.alerts.appendleft({"time": time.time(), "kind": "empty",
+                                    "text": f"Allowance empty: {self.tokens} tokens left, {tokens} needed"})
+            return False
+        self.tokens -= tokens
+        if self.tokens < self.low_water:
+            self.alerts.appendleft({"time": time.time(), "kind": "low",
+                                    "text": f"Low allowance: {self.tokens:,} tokens left"})
+        return True
+
+    def fund(self, millicredits: int) -> int:
+        tokens = millicredits * 1000 // self.price_per_1k
+        self.tokens += tokens
+        self.tokens_sold += tokens
+        self.funded_millicredits += millicredits
+        self.alerts.appendleft({"time": time.time(), "kind": "funded",
+                                "text": f"Funded {millicredits / 1000:.3f} credits → +{tokens:,} tokens"})
+        return tokens
+
+
+class PriorityAgent:
+    """Re-ranks devices every interval and pays its own way from x402 revenue."""
+
+    FEE_SHARE = 0.25            # share of each window's x402 revenue kept by the agent
+    BASE_TOKENS = 300           # tokens per review run
+    TOKENS_PER_DEVICE = 150     # plus this many per device reviewed
+    TOP_UP = 10                 # millicredits sent to the relayer per top-up
+
+    def __init__(self, gate: "WifiGate", interval: int = 60):
+        self.gate = gate
+        self.interval = interval
+        self.relayer = Relayer()
+        self.wallet = 0
+        self.revenue = 0
+        self.spent = 0
+        self.runs = 0
+        self.last_run = None
+        self.next_run = time.time() + interval
+        self.decisions = collections.deque(maxlen=20)
+        self._billed_payments = 0
+
+    def due(self) -> bool:
+        return time.time() >= self.next_run
+
+    def run(self) -> dict:
+        gate = self.gate
+        with gate.lock:
+            paid = sum(c.paid for c in gate.clients.values())
+            fee = int((paid - self._billed_payments) * self.FEE_SHARE)
+            self._billed_payments = paid
+            self.wallet += fee
+            self.revenue += fee
+            reviewed = [c for c in gate.clients.values() if sum(c.window_tasks.values())]
+            tokens = self.BASE_TOKENS + self.TOKENS_PER_DEVICE * len(reviewed)
+            funded = 0
+            if self.relayer.tokens - tokens < self.relayer.low_water and self.wallet >= self.TOP_UP:
+                self.wallet -= self.TOP_UP
+                self.spent += self.TOP_UP
+                funded = self.relayer.fund(self.TOP_UP)
+            changes = []
+            if self.relayer.consume(tokens):
+                for client in reviewed:
+                    total = sum(client.window_tasks.values())
+                    urgent = (client.window_tasks["submission"] + client.window_tasks["call"]) / total
+                    heavy = (client.window_tasks["streaming"] + client.window_tasks["gaming"]) / total
+                    name = gate._device_label(client.ip)[0]
+                    if urgent >= 0.3:
+                        multiplier, verdict = 1.5, f"boosted: {urgent:.0%} submission or call traffic"
+                    elif heavy >= 0.6:
+                        multiplier, verdict = 0.5, f"lowered: {heavy:.0%} streaming or gaming"
+                    else:
+                        multiplier, verdict = 1.0, "kept: mixed browsing"
+                    if multiplier != client.multiplier:
+                        changes.append(f"{name} ×{client.multiplier:g} → ×{multiplier:g}")
+                    client.multiplier, client.verdict = multiplier, verdict
+                    client.window_tasks.clear()
+                status = "ran"
+            else:
+                status = "skipped: no API tokens"
+            self.runs += 1
+            self.last_run = time.time()
+            self.next_run = self.last_run + self.interval
+            decision = {"time": self.last_run, "status": status, "reviewed": len(reviewed),
+                        "tokens": tokens, "fee_millicredits": fee, "funded_tokens": funded,
+                        "changes": changes, "wallet_millicredits": self.wallet}
+            self.decisions.appendleft(decision)
+        if gate.store:
+            gate.store.record_audit_event({"type": "priority_agent_run", **decision})
+        return decision
+
+    def set_interval(self, seconds: int) -> None:
+        if seconds not in (15, 60, 300):
+            raise ValueError("interval must be 15, 60 or 300 seconds")
+        self.interval = seconds
+        self.next_run = min(self.next_run, time.time() + seconds)
+
+    def snapshot(self) -> dict:
+        r = self.relayer
+        return {"interval_seconds": self.interval, "runs": self.runs, "last_run": self.last_run,
+                "next_run_in": max(0, round(self.next_run - time.time())),
+                "wallet_millicredits": self.wallet, "revenue_millicredits": self.revenue,
+                "spent_millicredits": self.spent, "net_millicredits": self.revenue - self.spent,
+                "fee_share": self.FEE_SHARE, "decisions": list(self.decisions)[:8],
+                "relayer": {"tokens": r.tokens, "low_water": r.low_water, "price_per_1k": r.price_per_1k,
+                            "funded_millicredits": r.funded_millicredits, "tokens_sold": r.tokens_sold,
+                            "alerts": list(r.alerts)[:6]}}
 
 
 class WalletAgent:
@@ -206,6 +335,7 @@ class WifiGate:
         self.nonces: set[str] = set()
         self.lock = threading.RLock()
         self.agent = WalletAgent(self)
+        self.priority_agent = PriorityAgent(self)
         self.proxy = None
         self.merchant = None
         self.stop_event = threading.Event()
@@ -236,6 +366,7 @@ class WifiGate:
             threading.Thread(target=self.proxy.serve_forever, daemon=True).start()
             threading.Thread(target=self._allocator, daemon=True).start()
             self.started_at = time.time()
+            self.priority_agent.next_run = time.time() + self.priority_agent.interval
 
     def stop(self) -> None:
         with self.lock:
@@ -295,6 +426,7 @@ class WifiGate:
         with self.lock:
             client.allowance -= amount
             client.bytes_total += amount
+            client.window_tasks[flow.task] += amount
             flow.window_bytes += amount
             flow.last_active = time.monotonic()
         return True
@@ -365,12 +497,14 @@ class WifiGate:
                         busy = max(flow.down.throttled_at, flow.up.throttled_at) > now - 1.0
                         demand = float("inf") if busy else flow.throughput_mbps * 1.5 + 0.3
                         key = f"{client.ip}|{task}"
-                        groups.append({"id": key, "weight": TASKS[task][0], "demand": demand})
+                        groups.append({"id": key, "weight": TASKS[task][0] * client.multiplier, "demand": demand})
                         flows[key] = flow
                 for key, rate in allocate(self.capacity_mbps, groups).items():
                     flows[key].allocated_mbps = rate
                     flows[key].down.set_rate(rate)
                     flows[key].up.set_rate(rate)
+            if self.priority_agent.due():
+                self.priority_agent.run()
 
     # -- dashboard -----------------------------------------------------------
     def set_capacity(self, mbps: float) -> None:
@@ -405,6 +539,7 @@ class WifiGate:
                 clients.append({
                     "ip": client.ip, "name": name, "device_type": device_type,
                     "priority": client.priority, "blocked": client.blocked,
+                    "multiplier": client.multiplier, "verdict": client.verdict,
                     "wallet_millicredits": client.wallet, "paid_millicredits": client.paid,
                     "payments": client.payments, "bytes_total": client.bytes_total,
                     "allowance_bytes": max(0, client.allowance),
@@ -426,6 +561,7 @@ class WifiGate:
                 "throughput_mbps": round(sum(c["throughput_mbps"] for c in clients), 3),
                 "tasks": {task: {"weight": weight, "label": label} for task, (weight, label) in TASKS.items()},
                 "clients": clients, "feed": list(self.feed)[:25],
+                "agent": self.priority_agent.snapshot(),
             }
 
 

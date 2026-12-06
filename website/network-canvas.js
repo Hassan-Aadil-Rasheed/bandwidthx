@@ -13,12 +13,29 @@
       this.zoom = 1;
       this.pan = {x: 0, y: 0};
       this.traffic = {rx: 0, tx: 0};
+      this.measured = false;
+      this.phase = 0;
+      this.lastFrame = 0;
+      this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.setupEvents();
       this.setDevices([]);
       new ResizeObserver(() => {
         if (matchMedia("(max-width: 620px)").matches !== this.mobile) this.setDevices(this.lastDevices);
         else this.draw();
       }).observe(canvas);
+      requestAnimationFrame((time) => this.tick(time));
+    }
+
+    // Moving marks follow the adapter's measured rates: faster and denser as
+    // Mbps rise, still when the counters read zero. They are not packets.
+    tick(time) {
+      requestAnimationFrame((next) => this.tick(next));
+      const moving = !this.reducedMotion && !document.hidden && (this.traffic.rx > 0 || this.traffic.tx > 0);
+      if (!moving) { this.lastFrame = time; return; }
+      if (time - this.lastFrame < 33) return;
+      this.phase += Math.min(0.1, (time - this.lastFrame) / 1000);
+      this.lastFrame = time;
+      this.draw();
     }
 
     setDevices(devices) {
@@ -54,7 +71,8 @@
     }
 
     setTelemetry(data) {
-      this.traffic = data?.available ? {rx: data.rx_mbps, tx: data.tx_mbps} : {rx: 0, tx: 0};
+      this.measured = Boolean(data?.available);
+      this.traffic = this.measured ? {rx: data.rx_mbps, tx: data.tx_mbps} : {rx: 0, tx: 0};
       this.updateSelection();
       this.draw();
     }
@@ -149,17 +167,23 @@
       ctx.scale(view.scale, view.scale);
       const internet = this.node("internet"), gateway = this.node("gateway"), laptop = this.node("laptop");
       this.drawLink(internet, gateway, true, "#6b647f");
-      this.drawLink(gateway, laptop, true, "#9386d9");
+      this.drawLink(gateway, laptop, !this.measured, "#9386d9");
+      // Receive flows toward the laptop, send flows away from it.
+      this.drawFlow(gateway, laptop, -7, this.traffic.rx, "#ff9b78", 1);
+      this.drawFlow(laptop, gateway, -7, this.traffic.tx, "#a99fff", 1);
+      this.drawFlow(internet, gateway, -7, this.traffic.rx, "#ff9b78", 0.45);
+      this.drawFlow(gateway, internet, -7, this.traffic.tx, "#a99fff", 0.45);
       for (const peer of this.nodes.filter((node) => node.kind === "neighbor"))
         this.drawLink(gateway, peer, true, "#6b647f");
       for (const node of this.nodes) this.drawNode(node);
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
       ctx.fillStyle = "#aaa5c4";
       ctx.font = "11px Segoe UI, Arial, sans-serif";
-      if (!this.mobile) {
-        ctx.fillText("No individual packets captured", 15, view.height - 28);
-        ctx.fillText("Dashed links · path inferred, per-device traffic unknown", 15, view.height - 12);
-      }
+      const wide = view.width >= 620;
+      ctx.fillText(wide ? "Moving marks · measured laptop Wi-Fi rate (coral in, violet out), not captured packets"
+        : "Moving marks · measured rate, not packets", 15, view.height - 28);
+      ctx.fillText(wide ? "Solid link · measured adapter · dashed links · path inferred, per-device traffic unknown"
+        : "Dashed links · path inferred", 15, view.height - 12);
     }
 
     drawLink(from, to, dashed, color) {
@@ -172,6 +196,34 @@
       ctx.setLineDash(dashed ? [7, 8] : []);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    drawFlow(from, to, offset, mbps, color, alpha) {
+      if (!(mbps > 0)) return;
+      const {ctx} = this;
+      const dx = to.x - from.x, dy = to.y - from.y, length = Math.hypot(dx, dy);
+      const start = 44, end = length - 44;
+      if (end <= start) return;
+      const ux = dx / length, uy = dy / length;
+      const nx = -uy * offset, ny = ux * offset;
+      const level = Math.log10(1 + mbps * 10);          // 0.01 Mbps ≈ 0.04, 10 Mbps ≈ 2
+      const speed = 45 + 55 * level;                     // world units per second
+      const spacing = Math.max(18, 58 - 18 * level);
+      const shift = (this.phase * speed) % spacing;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineCap = "round";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      for (let d = start + shift; d < end - 8; d += spacing) {
+        ctx.moveTo(from.x + ux * d + nx, from.y + uy * d + ny);
+        ctx.lineTo(from.x + ux * (d + 8) + nx, from.y + uy * (d + 8) + ny);
+      }
+      ctx.stroke();
+      ctx.restore();
     }
 
     drawNode(node) {

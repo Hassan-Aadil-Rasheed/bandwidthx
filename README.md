@@ -74,3 +74,4 @@ Only operate on a network you administer or have permission to test. Do not trea
 ## Agentic Markets hackathon
 
 See [docs/hackathon-plan.md](docs/hackathon-plan.md) for the event fit and the remaining evidence needed for a payment-based entry. Existing project work must be disclosed honestly under the event's continuity rules.
+The [resource map](docs/resources.md) links the official tools and documentation selected for the router, x402 payment, and agent-account work.

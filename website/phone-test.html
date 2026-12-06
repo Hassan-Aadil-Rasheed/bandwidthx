@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BandwidthX phone test</title>
+  <style>
+    body{font:16px/1.5 system-ui,sans-serif;max-width:38rem;margin:2rem auto;padding:0 1rem;color:#15323b;background:#f3f8fa}
+    main{background:white;border:1px solid #d5e5e9;border-radius:16px;padding:1.5rem}
+    h1{line-height:1.2}button{font:inherit;background:#136e72;color:white;border:0;border-radius:8px;padding:.8rem 1.2rem}
+    button:disabled{opacity:.5}p{max-width:35rem}.result{font-size:1.4rem;font-weight:700}
+  </style>
+  <script src="phone-lab.js" defer></script>
+</head>
+<body>
+  <main>
+    <p>BandwidthX · local Wi-Fi test</p>
+    <h1 id="title">Phone test</h1>
+    <p>Connect this phone to the same Wi-Fi as the laptop. Tap Ready on both phones. They will download 32 MiB from the laptop at roughly the same time.</p>
+    <button id="ready" type="button">Ready for test</button>
+    <p id="status" role="status">Waiting for you.</p>
+    <p id="result" class="result"></p>
+    <p>This measures local Wi-Fi traffic. It does not control the ZTE router or charge a payment.</p>
+  </main>
+</body>
+</html>

@@ -6,6 +6,7 @@
 - Local website and Python API, including manual and deterministic automatic rounds.
 - Separate signed buyer-agent bids with timestamp and nonce replay checks.
 - Real, rate-limited TCP test streams on loopback; measured sender and receiver throughput.
+- A separate two-phone LAN traffic test server can send a capped 32 MiB stream to each phone after both join. It has passed a two-client local test; an actual phone run still needs the phones to open its links. This measures Wi-Fi transport but does not enforce auction rates.
 - Ten-second lease expiry and automatic return to baseline in the local traffic lab.
 - SQLite lease, measurement, and hash-chained audit history. Settlement stays pending.
 - On Windows, the website passively shows this computer, its default gateway, and reachable addresses in the local neighbor cache, distinct from virtual agents. This is not a complete Wi-Fi client list. A saved per-GB lab usage rate and quotes are shown without collecting payment.

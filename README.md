@@ -35,6 +35,18 @@ python -m demo.traffic_lab
 
 This traffic lab is an application-level test on the local computer. The blueprint's two-client routed-network acceptance test is still outstanding.
 
+## Two-phone Wi-Fi traffic test
+
+On a Windows laptop connected to the same private Wi-Fi as two phones, run:
+
+```powershell
+python -m demo.phone_lab
+```
+
+The command binds a separate, limited traffic server to the laptop's private Wi-Fi address and prints one host results link plus separate Phone A and Phone B links. Open each phone link on its respective phone and tap **Ready for test** on both. The server then sends 32 MiB to each phone and shows client-reported Mbps alongside the bytes sent by the laptop. Results stay in memory, use only A/B labels, and are not payments or router telemetry. If either phone cannot reach the laptop link, check that both are on the same Wi-Fi and whether the laptop firewall or access-point client isolation blocks local connections. Do not open this test to the internet.
+
+This test makes the laptop a **traffic host**, not a gateway. It measures real local Wi-Fi traffic but cannot enforce auction allocations on the phones. A separate supported gateway on both phones' traffic path is required for the blueprint's router-control milestone.
+
 ## Signed buyer agents
 
 Starting the server creates random local agent keys in `data/agent_keys.json` (ignored by Git). Keep this file private. In a second terminal, submit both example bids:

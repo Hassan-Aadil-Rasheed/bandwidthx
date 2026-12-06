@@ -145,9 +145,19 @@ class PriorityAgentTests(unittest.TestCase):
 
     def test_agent_skips_when_it_cannot_buy_tokens(self):
         gate = WifiGate()
+        gate.client("192.168.1.20").window_tasks["browsing"] = MB
         agent = gate.priority_agent
         agent.relayer.tokens = 0
         self.assertEqual(agent.run()["status"], "skipped: no API tokens")
         self.assertEqual(agent.relayer.alerts[0]["kind"], "empty")
         with self.assertRaises(ValueError):
             agent.set_interval(7)
+
+    def test_empty_window_is_free_and_explained(self):
+        gate = WifiGate()
+        agent = gate.priority_agent
+        before = agent.relayer.tokens
+        decision = agent.run()
+        self.assertEqual(decision["status"], "idle: the gate is off")
+        self.assertEqual(decision["tokens"], 0)
+        self.assertEqual(agent.relayer.tokens, before)

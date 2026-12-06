@@ -232,14 +232,18 @@ class PriorityAgent:
             self.wallet += fee
             self.revenue += fee
             reviewed = [c for c in gate.clients.values() if sum(c.window_tasks.values())]
-            tokens = self.BASE_TOKENS + self.TOKENS_PER_DEVICE * len(reviewed)
+            # An empty window costs nothing: there is nothing to decide.
+            tokens = self.BASE_TOKENS + self.TOKENS_PER_DEVICE * len(reviewed) if reviewed else 0
             funded = 0
-            if self.relayer.tokens - tokens < self.relayer.low_water and self.wallet >= self.TOP_UP:
+            if reviewed and self.relayer.tokens - tokens < self.relayer.low_water and self.wallet >= self.TOP_UP:
                 self.wallet -= self.TOP_UP
                 self.spent += self.TOP_UP
                 funded = self.relayer.fund(self.TOP_UP)
             changes = []
-            if self.relayer.consume(tokens):
+            if not reviewed:
+                status = ("idle: no traffic through the gate in this window" if gate.running
+                          else "idle: the gate is off")
+            elif self.relayer.consume(tokens):
                 for client in reviewed:
                     total = sum(client.window_tasks.values())
                     urgent = (client.window_tasks["submission"] + client.window_tasks["call"]) / total

@@ -314,3 +314,5 @@ footer { padding-top: 8px; }
 .agent-mult.m-1_5 { background: var(--teal-soft); color: #13866f; }
 .agent-mult.m-0_5 { background: var(--coral-soft); color: #c4553b; }
 @media (max-width: 1100px) { .agent-cols { grid-template-columns: 1fr; } }
+.agent-log li.is-idle { background: #f8f8fc; } .agent-log li.is-idle strong { color: var(--muted); font-weight: 600; }
+#agent-run:disabled { opacity: .5; cursor: not-allowed; }

@@ -817,7 +817,9 @@
 
   function renderAgent(a) {
     if (!a) return;
-    $("agent-next").textContent = gateState?.running ? `next review in ${a.next_run_in}s` : "starts with the gate";
+    $("agent-next").textContent = gateState?.running ? `next review in ${a.next_run_in}s` : "start the gate first";
+    $("agent-run").disabled = !gateState?.running;
+    $("agent-run").title = gateState?.running ? "Review traffic now" : "Start the Wi-Fi gate to give the agent traffic to review";
     for (const b of document.querySelectorAll(".agent-interval button"))
       b.classList.toggle("active", Number(b.dataset.interval) === a.interval_seconds);
     $("agent-revenue").textContent = credits(a.revenue_millicredits);
@@ -833,9 +835,9 @@
     $("relayer-low").style.left = `${100 * r.low_water / full}%`;
     $("relayer-meta").textContent = `${credits(r.price_per_1k)} credits per 1k tokens · funded ${credits(r.funded_millicredits)} · alert below ${r.low_water.toLocaleString()}`;
     $("relayer-alerts").innerHTML = r.alerts.map((x) => `<li class="alert-${x.kind}">${x.text} <span>${ago(x.time)}</span></li>`).join("") || `<li class="gate-empty">No alerts yet.</li>`;
-    $("agent-log").innerHTML = a.decisions.map((d) => `<li class="${d.status === "ran" ? "" : "is-skipped"}">
+    $("agent-log").innerHTML = a.decisions.map((d) => `<li class="${d.status === "ran" ? "" : d.status.startsWith("idle") ? "is-idle" : "is-skipped"}">
         <strong>${d.status === "ran" ? `Reviewed ${d.reviewed} device${d.reviewed === 1 ? "" : "s"}` : d.status}</strong>
-        <span>${d.tokens} tokens · fee +${credits(d.fee_millicredits)}${d.funded_tokens ? ` · bought ${d.funded_tokens.toLocaleString()} tokens` : ""} · ${ago(d.time)}</span>
+        <span>${d.tokens ? `${d.tokens} tokens` : "no tokens spent"} · fee +${credits(d.fee_millicredits)}${d.funded_tokens ? ` · bought ${d.funded_tokens.toLocaleString()} tokens` : ""} · ${ago(d.time)}</span>
         ${d.changes.length ? `<em>${d.changes.join(" · ")}</em>` : ""}</li>`).join("") || `<li class="gate-empty">No review yet.</li>`;
   }
 

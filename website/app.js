@@ -4,6 +4,70 @@
   const $ = (id) => document.getElementById(id);
   let state = null;
   let busy = false;
+  const trafficSamples = [];
+  let telemetryBusy = false;
+
+  function setNetworkUnavailable(message) {
+    $("network-status").textContent = message;
+    $("network-sampled").textContent = "No current adapter sample";
+    $("live-path").classList.remove("flowing");
+  }
+
+  function drawTraffic() {
+    const peak = Math.max(0.05, ...trafficSamples.flatMap((sample) => [sample.rx, sample.tx]));
+    for (const [key, id] of [["rx", "rx-path"], ["tx", "tx-path"]]) {
+      const points = trafficSamples.map((sample, index) => {
+        const x = 3 + index * (594 / 29);
+        const y = 105 - sample[key] / peak * 92;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      $(id).setAttribute("d", points.length ? `M ${points.join(" L ")}` : "");
+    }
+  }
+
+  async function loadTelemetry() {
+    if (telemetryBusy) return;
+    telemetryBusy = true;
+    try {
+      const data = await request("/api/telemetry");
+      if (!data.available) {
+        setNetworkUnavailable("Adapter data unavailable");
+        return;
+      }
+      $("network-status").textContent = `Live · ${data.interface}`;
+      $("network-sampled").textContent = `Sampled ${new Date(data.sampled_at).toLocaleTimeString()}`;
+      $("rx-mbps").textContent = data.rx_mbps.toFixed(3);
+      $("tx-mbps").textContent = data.tx_mbps.toFixed(3);
+      $("packet-rate").textContent = (data.rx_packets_per_second + data.tx_packets_per_second).toFixed(1);
+      $("discarded-packets").textContent = data.discarded_packets_total.toLocaleString();
+      $("rx-total").textContent = `${(data.rx_bytes_total / 1_000_000).toFixed(1)} MB`;
+      $("tx-total").textContent = `${(data.tx_bytes_total / 1_000_000).toFixed(1)} MB`;
+      $("live-path").classList.toggle("flowing", data.rx_packets_per_second + data.tx_packets_per_second > 0);
+      trafficSamples.push({rx: data.rx_mbps, tx: data.tx_mbps});
+      if (trafficSamples.length > 30) trafficSamples.shift();
+      drawTraffic();
+      $("traffic-chart").setAttribute("aria-label", `Recent laptop traffic: ${data.rx_mbps.toFixed(3)} Mbps received and ${data.tx_mbps.toFixed(3)} Mbps sent`);
+    } catch {
+      setNetworkUnavailable("Connection lost");
+    } finally {
+      telemetryBusy = false;
+    }
+  }
+
+  async function loadPaymentActivity() {
+    try {
+      const [history, settlements, integrations] = await Promise.all([
+        request("/api/history"), request("/api/settlements"), request("/api/integrations")
+      ]);
+      $("live-quote").textContent = `${(history.usage.quoted_millicredits / 1000).toFixed(3)} test credits`;
+      $("live-settled").textContent = `${settlements.settled_leases} confirmed`;
+      $("live-payment-note").textContent = integrations.payment_enabled
+        ? "Payment service enabled; only confirmed transactions count as paid."
+        : "No payment is enabled. Usage quotes are local test credits; no money has moved.";
+    } catch {
+      $("live-payment-note").textContent = "Payment status unavailable; no payment can be confirmed here.";
+    }
+  }
 
   function clearMeasurements() {
     $("meeting-measured").textContent = "—";
@@ -19,6 +83,7 @@
     const millicredits = data.usage.quoted_millicredits;
     $("usage-gb").textContent = `${(bytes / 1_000_000_000).toFixed(3)} GB`;
     $("quoted-earnings").textContent = `${(millicredits / 1000).toFixed(3)} test credits`;
+    $("live-quote").textContent = `${(millicredits / 1000).toFixed(3)} test credits`;
     const list = $("history-list");
     list.replaceChildren();
     if (!data.leases.length) {
@@ -56,6 +121,15 @@
       row.append(name, status);
       list.append(row);
     }
+    const self = data.devices.find((device) => device.kind === "self");
+    const gateway = data.devices.find((device) => device.kind === "gateway");
+    const neighbors = data.devices.filter((device) => device.kind === "neighbor");
+    $("laptop-address").textContent = self?.address || "Wi-Fi host";
+    $("gateway-address").textContent = gateway?.address || "default route";
+    $("neighbor-count").textContent = `${neighbors.length} observed`;
+    $("neighbor-addresses").textContent = neighbors.length
+      ? neighbors.map((device) => device.address).join(" · ")
+      : "No other address is currently in this laptop’s reachable-neighbor cache.";
   }
 
   async function loadPricing() {
@@ -275,13 +349,41 @@
       $("measure-button").disabled = false;
     }
   });
-  for (const link of document.querySelectorAll(".nav-link")) {
-    link.addEventListener("click", () => {
-      document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
-      link.classList.add("active");
-    });
+  const routes = {
+    "/app": ["Overview", "overview"],
+    "/app/": ["Overview", "overview"],
+    "/app/network": ["Live network", "network"],
+    "/app/devices": ["Devices", "devices"],
+    "/app/market": ["Market", "market"],
+    "/app/payments": ["Payments", "payments"],
+    "/app/guardrails": ["Guardrails", "policies"]
+  };
+  const route = routes[location.pathname] || routes["/app"];
+  document.body.classList.add(`route-${route[1]}`);
+  $("route-name").textContent = route[0];
+  document.title = `${route[0]} · BandwidthX`;
+  const routeIntro = {
+    network: ["Live network activity.", "See what this laptop is receiving and sending as it happens."],
+    devices: ["Devices in view.", "See the addresses this laptop has recently observed on the local network."],
+    market: ["Explore the market.", "Test how the agents share extra bandwidth while keeping a baseline."],
+    payments: ["Usage and payments.", "Follow price per GB, local usage quotes, and confirmed settlement separately."],
+    policies: ["Rules that protect.", "See the caps and baseline used by each market round."]
+  }[route[1]];
+  if (routeIntro) {
+    $("page-title").textContent = routeIntro[0];
+    document.querySelector(".intro-copy").textContent = routeIntro[1];
   }
+  for (const link of document.querySelectorAll(".nav-link"))
+    link.classList.toggle("active", link.getAttribute("href") === location.pathname);
   setBusy(true);
+  loadTelemetry();
+  loadPaymentActivity();
+  setInterval(loadTelemetry, 4000);
+  setInterval(() => {
+    loadPaymentActivity();
+    if (document.body.classList.contains("route-payments") || document.body.classList.contains("route-overview"))
+      loadHistory().catch(() => {});
+  }, 10000);
   request("/api/state").then((data) => {
     render(data, true);
     setError("");

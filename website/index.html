@@ -6,18 +6,21 @@
   <meta name="theme-color" content="#edf3f7">
   <meta name="description" content="BandwidthX interactive bandwidth auction prototype dashboard.">
   <title>BandwidthX — Network market simulator</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Primary navigation">
-      <a class="brand" href="#overview" aria-label="BandwidthX overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>bandwidth<span class="brand-x">x</span></span></a>
+      <a class="brand" href="/" aria-label="BandwidthX home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>bandwidth<span class="brand-x">x</span></span></a>
       <div class="workspace-label">WORKSPACE <span>01</span></div>
       <nav class="side-nav" aria-label="Sections">
-        <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
-        <a class="nav-link" href="#market"><span class="nav-icon">≋</span> Market round</a>
-        <a class="nav-link" href="#policies"><span class="nav-icon">◇</span> Guardrails</a>
+        <a class="nav-link active" href="/app"><span class="nav-icon">◫</span> Overview</a>
+        <a class="nav-link" href="/app/network"><span class="nav-icon">⌁</span> Live network</a>
+        <a class="nav-link" href="/app/devices"><span class="nav-icon">▦</span> Devices</a>
+        <a class="nav-link" href="/app/market"><span class="nav-icon">≋</span> Market</a>
+        <a class="nav-link" href="/app/payments"><span class="nav-icon">◈</span> Payments</a>
+        <a class="nav-link" href="/app/guardrails"><span class="nav-icon">◇</span> Guardrails</a>
       </nav>
       <div class="sidebar-bottom">
         <span class="sidebar-rule"></span>
@@ -28,7 +31,7 @@
 
     <main id="overview" class="main-content">
       <header class="topbar">
-        <div class="breadcrumb">Workspace <span>/</span> BandwidthX <span>/</span> Overview</div>
+        <div class="breadcrumb"><a href="/">BandwidthX</a> <span>/</span> <span id="route-name">Overview</span></div>
         <div class="top-actions"><span class="testnet-tag">TEST CREDITS</span><span class="avatar" aria-label="Demo workspace">BX</span></div>
       </header>
 
@@ -37,6 +40,17 @@
         <section class="intro" aria-labelledby="page-title">
           <div><p class="eyebrow">AUTONOMOUS BANDWIDTH MARKET</p><h1 id="page-title">Make room for<br><em>what matters now.</em></h1><p class="intro-copy">Watch two device agents compete for temporary capacity, while every device keeps its baseline connection.</p></div>
           <div class="intro-status"><span class="pulse-dot"></span><div><strong>Sandbox scenario</strong><span>10 Mbps controlled link</span></div></div>
+        </section>
+
+        <section class="network-board" id="network" aria-labelledby="network-title">
+          <div class="network-head"><div><p class="network-kicker"><span class="network-led"></span> LIVE OBSERVATION · THIS LAPTOP</p><h2 id="network-title">Network operations</h2><p>Wi-Fi adapter counters update every few seconds.</p></div><div class="network-state"><strong id="network-status" role="status">Connecting…</strong><span id="network-sampled">Waiting for first sample</span></div></div>
+          <div class="network-layout">
+            <div class="network-topology" aria-label="Observed network path"><p class="network-label">OBSERVED PATH</p><div class="path-row"><div class="path-node"><span class="node-glyph">◎</span><strong>Internet</strong><small>upstream</small></div><div class="path-line" aria-hidden="true"><i></i></div><div class="path-node"><span class="node-glyph">▣</span><strong>ZTE gateway</strong><small id="gateway-address">default route</small></div><div class="path-line" id="live-path" aria-hidden="true"><i></i></div><div class="path-node primary"><span class="node-glyph">▤</span><strong>This laptop</strong><small id="laptop-address">Wi-Fi host</small></div></div><div class="neighbor-line"><span>Other recently observed LAN addresses</span><strong id="neighbor-count">Checking…</strong></div><p id="neighbor-addresses" class="neighbor-addresses">This computer’s cache may not list every device.</p></div>
+            <div class="network-stats"><div><span>Received</span><strong id="rx-mbps">—</strong><small>Mbps to laptop</small></div><div><span>Sent</span><strong id="tx-mbps">—</strong><small>Mbps from laptop</small></div><div><span>Unicast packets</span><strong id="packet-rate">—</strong><small>received + sent / sec</small></div><div><span>Discarded packets</span><strong id="discarded-packets">—</strong><small>adapter total</small></div></div>
+          </div>
+          <div class="flow-panel"><div class="flow-heading"><div><strong>Traffic flow over time</strong><span>Adapter totals, sampled; dots show activity, not individual packets</span></div><div class="flow-legend"><span><i class="rx-swatch"></i> Receive</span><span><i class="tx-swatch"></i> Send</span></div></div><svg id="traffic-chart" class="traffic-chart" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="Recent laptop receive and send throughput"><path id="rx-path" class="rx-path" d=""></path><path id="tx-path" class="tx-path" d=""></path></svg><div class="flow-totals"><span>Total received <strong id="rx-total">—</strong></span><span>Total sent <strong id="tx-total">—</strong></span></div></div>
+          <div class="payment-flow"><div><p class="network-label">PAYMENT ACTIVITY</p><strong>Usage and settlement</strong></div><div><span>Usage quote</span><strong id="live-quote">—</strong></div><div><span>Confirmed payments</span><strong id="live-settled">—</strong></div><p id="live-payment-note">Checking payment status…</p></div>
+          <p class="network-scope">Visibility: this laptop’s Wi-Fi traffic and recently observed LAN addresses. Router-wide clients, device-by-device flows, and individual packet details need gateway telemetry.</p>
         </section>
 
         <section class="capacity-card" aria-labelledby="capacity-title">
@@ -53,12 +67,12 @@
         </div>
 
         <div class="commerce-grid">
-          <section class="panel" aria-labelledby="devices-title">
+          <section class="panel" id="devices" aria-labelledby="devices-title">
             <div class="panel-heading"><div><p class="section-kicker">DEVICE CONNECTIONS</p><h2 id="devices-title">Which devices are here?</h2></div></div>
             <p id="device-note" class="history-description">Checking this computer's network view…</p>
             <div id="device-list" class="device-list" aria-live="polite"><p>Checking devices…</p></div>
           </section>
-          <section class="panel" aria-labelledby="pricing-title">
+          <section class="panel" id="payments" aria-labelledby="pricing-title">
             <div class="panel-heading"><div><p class="section-kicker">USAGE PRICING</p><h2 id="pricing-title">Price per GB</h2></div><span class="panel-meta">TEST CREDITS</span></div>
             <p class="history-description">Set a usage rate per GB. Auction bids choose priority; local lab bytes create a separate quote. No money moves.</p>
             <form id="pricing-form" class="pricing-form"><label for="price-per-gb">Test credits per GB</label><div><input id="price-per-gb" name="price_per_gb" type="number" min="1" max="100" step="1" value="2" required><button type="submit" class="button-primary">Save price</button></div></form>

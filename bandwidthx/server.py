@@ -16,14 +16,23 @@ from .store import AuditStore
 from .auth import AgentAuth, AuthError
 from .payments import check_facilitator, check_merchant
 from .network import LocalNetworkObserver
+from .telemetry import HostTelemetry
 
 
 WEBSITE = Path(__file__).resolve().parent.parent / "website"
 ASSETS = {
-    "/": ("index.html", "text/html; charset=utf-8"),
+    "/": ("landing.html", "text/html; charset=utf-8"),
+    "/app": ("index.html", "text/html; charset=utf-8"),
+    "/app/": ("index.html", "text/html; charset=utf-8"),
+    "/app/network": ("index.html", "text/html; charset=utf-8"),
+    "/app/devices": ("index.html", "text/html; charset=utf-8"),
+    "/app/market": ("index.html", "text/html; charset=utf-8"),
+    "/app/payments": ("index.html", "text/html; charset=utf-8"),
+    "/app/guardrails": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/landing.css": ("landing.css", "text/css; charset=utf-8"),
 }
 
 
@@ -38,6 +47,7 @@ class MarketHTTPServer(ThreadingHTTPServer):
         self.auth = AgentAuth(key_path, nonce_store=self.store)
         self.market = MarketService(controller=self.lab_controller, store=self.store)
         self.network = LocalNetworkObserver()
+        self.telemetry = HostTelemetry()
 
     def service_actions(self) -> None:
         self.market.expire_leases()
@@ -92,6 +102,8 @@ class MarketHandler(BaseHTTPRequestHandler):
                 {"name": "Download agent", "status": "signed bid received" if "download" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
             ], "router_clients_available": False, "observation_source": observed["source"],
                              "complete_client_list": False})
+        elif path == "/api/telemetry":
+            self._json(200, self.server.telemetry.snapshot())
         elif path == "/api/integrations":
             self._json(200, {
                 "router_connected": False, "hedera_facilitator": check_facilitator(),

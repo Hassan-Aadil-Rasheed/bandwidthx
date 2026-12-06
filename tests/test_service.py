@@ -84,12 +84,33 @@ class HTTPTests(unittest.TestCase):
 
     def test_page_and_api_round(self):
         with urlopen(self.base + "/") as response:
-            self.assertIn(b"BandwidthX", response.read())
+            self.assertIn(b"See what your", response.read())
+        for route in ("/app", "/app/network", "/app/devices", "/app/market",
+                      "/app/payments", "/app/guardrails"):
+            with urlopen(self.base + route) as response:
+                page = response.read()
+                self.assertIn(b"Network operations", page)
+                self.assertIn(b'href="/styles.css"', page)
+                self.assertIn(b'src="/app.js"', page)
         result = self.request_json("/api/round", {"meeting_active": False,
                                                   "meeting_price": 6, "download_price": 2})
         self.assertEqual(result["allocations"]["download"]["total_mbps"], 8)
         self.assertEqual(self.request_json("/api/state")["round_number"], result["round_number"])
         self.assertGreaterEqual(len(self.request_json("/api/history")["leases"]), 1)
+
+    def test_telemetry_endpoint_is_limited_to_host_counters(self):
+        class StubTelemetry:
+            def snapshot(self):
+                return {"available": True, "scope": "this_computer_only",
+                        "source": "windows_adapter_counters", "rx_mbps": 1.2}
+        original = self.server.telemetry
+        self.server.telemetry = StubTelemetry()
+        try:
+            data = self.request_json("/api/telemetry")
+            self.assertEqual(data["scope"], "this_computer_only")
+            self.assertEqual(data["rx_mbps"], 1.2)
+        finally:
+            self.server.telemetry = original
 
     def test_measured_lab_traffic_tracks_allocation(self):
         self.request_json("/api/reset", {})

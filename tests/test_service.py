@@ -92,6 +92,9 @@ class HTTPTests(unittest.TestCase):
                 self.assertIn(b"Network operations", page)
                 self.assertIn(b'href="/styles.css"', page)
                 self.assertIn(b'src="/app.js"', page)
+                self.assertIn(b'src="/network-canvas.js"', page)
+        with urlopen(self.base + "/network-canvas.js") as response:
+            self.assertIn(b"class NetworkCanvas", response.read())
         result = self.request_json("/api/round", {"meeting_active": False,
                                                   "meeting_price": 6, "download_price": 2})
         self.assertEqual(result["allocations"]["download"]["total_mbps"], 8)

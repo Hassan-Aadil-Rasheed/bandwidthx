@@ -6,11 +6,15 @@
   let busy = false;
   const trafficSamples = [];
   let telemetryBusy = false;
+  const networkCanvas = new window.BandwidthCanvas($("network-canvas"), $("canvas-selection"));
+  $("canvas-zoom-in").addEventListener("click", () => networkCanvas.zoomBy(0.2));
+  $("canvas-zoom-out").addEventListener("click", () => networkCanvas.zoomBy(-0.2));
+  $("canvas-reset").addEventListener("click", () => networkCanvas.fit());
 
   function setNetworkUnavailable(message) {
     $("network-status").textContent = message;
     $("network-sampled").textContent = "No current adapter sample";
-    $("live-path").classList.remove("flowing");
+    networkCanvas.setTelemetry(null);
   }
 
   function drawTraffic() {
@@ -34,6 +38,7 @@
         setNetworkUnavailable("Adapter data unavailable");
         return;
       }
+      networkCanvas.setTelemetry(data);
       $("network-status").textContent = `Live · ${data.interface}`;
       $("network-sampled").textContent = `Sampled ${new Date(data.sampled_at).toLocaleTimeString()}`;
       $("rx-mbps").textContent = data.rx_mbps.toFixed(3);
@@ -42,7 +47,6 @@
       $("discarded-packets").textContent = data.discarded_packets_total.toLocaleString();
       $("rx-total").textContent = `${(data.rx_bytes_total / 1_000_000).toFixed(1)} MB`;
       $("tx-total").textContent = `${(data.tx_bytes_total / 1_000_000).toFixed(1)} MB`;
-      $("live-path").classList.toggle("flowing", data.rx_packets_per_second + data.tx_packets_per_second > 0);
       trafficSamples.push({rx: data.rx_mbps, tx: data.tx_mbps});
       if (trafficSamples.length > 30) trafficSamples.shift();
       drawTraffic();
@@ -121,11 +125,8 @@
       row.append(name, status);
       list.append(row);
     }
-    const self = data.devices.find((device) => device.kind === "self");
-    const gateway = data.devices.find((device) => device.kind === "gateway");
+    networkCanvas.setDevices(data.devices);
     const neighbors = data.devices.filter((device) => device.kind === "neighbor");
-    $("laptop-address").textContent = self?.address || "Wi-Fi host";
-    $("gateway-address").textContent = gateway?.address || "default route";
     $("neighbor-count").textContent = `${neighbors.length} observed`;
     $("neighbor-addresses").textContent = neighbors.length
       ? neighbors.map((device) => device.address).join(" · ")

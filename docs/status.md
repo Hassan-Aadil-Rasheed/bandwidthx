@@ -2,6 +2,8 @@
 
 ## Working and checked locally
 
+- Interactive topology canvas on the live network route: selectable/draggable nodes, zoom/Fit controls, and animated markers driven by sampled laptop packet counters. It shows recently observed addresses but cannot attribute traffic to them or verify the route of individual packets.
+
 - Deterministic multi-unit auction with baseline reservation, budget caps, and rotating tie priority.
 - Local website and Python API, including manual and deterministic automatic rounds.
 - Separate signed buyer-agent bids with timestamp and nonce replay checks.
@@ -13,6 +15,8 @@
 - OpenWrt class-update plan and baseline restore commands can be generated offline; no router commands have run. A separate local Hedera x402 test service reports health; without an eligible account holder's seller ID its demo route returns HTTP 503, and with a test ID it returns HTTP 402. The website shows its status and a fail-closed settlement eligibility count. The official facilitator's testnet capability has been checked. No payment was submitted.
 
 ## Requires a controlled router test
+
+- The laptop has no installed WSL distribution, Docker command, or iPerf3 command available for a local virtual-gateway acceptance test. The ZTE gateway's traffic-control interface remains unverified. The canvas does not substitute for gateway telemetry or enforcement.
 
 - The supplied photo identifies a ZTE ZXHN F670L GPON ONT, not a TP-Link router. Confirm its firmware and traffic path, or put a separate OpenWrt-capable gateway behind it for isolated testing.
 - Its local admin page responded to a read-only request, but no safe traffic-control API or admin access has been verified.

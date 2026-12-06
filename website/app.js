@@ -674,6 +674,9 @@
     if (used) $("kpi-capacity").textContent = used.textContent.replace(/\s*\/.*$/, "") + " Mbps";
   }
   setInterval(syncKpis, 1000);
+  request("/api/health").then((health) => {
+    if (health.hosted) $("hosted-banner").hidden = false;
+  }).catch(() => {});
   setBusy(true);
   loadTelemetry();
   loadPaymentActivity();

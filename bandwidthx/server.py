@@ -46,18 +46,39 @@ ASSETS = {
 }
 
 
+def _init_state(target, store_path: str | Path, key_path: str | Path | None) -> None:
+    target.lab_controller = LabController()
+    target.lab = TrafficLab(target.lab_controller)
+    target.lab.__enter__()
+    target.store = AuditStore(store_path)
+    target.auth = AgentAuth(key_path, nonce_store=target.store)
+    target.market = MarketService(controller=target.lab_controller, store=target.store)
+    target.network = LocalNetworkObserver()
+    target.telemetry = HostTelemetry()
+
+
+class HostedState:
+    """Shared state for the hosted (serverless) demo.
+
+    The hosted copy has no laptop adapter, neighbor cache or persistent disk, so
+    telemetry reports unavailable and SQLite lives in the function's /tmp.
+    """
+
+    hosted = True
+    server_port = None
+
+    def __init__(self, store_path: str | Path = "/tmp/bandwidthx.sqlite3",
+                 key_path: str | Path | None = "/tmp/agent_keys.json"):
+        _init_state(self, store_path, key_path)
+
+
 class MarketHTTPServer(ThreadingHTTPServer):
+    hosted = False
+
     def __init__(self, address: tuple[str, int], store_path: str | Path = ":memory:",
                  key_path: str | Path | None = None):
         super().__init__(address, MarketHandler)
-        self.lab_controller = LabController()
-        self.lab = TrafficLab(self.lab_controller)
-        self.lab.__enter__()
-        self.store = AuditStore(store_path)
-        self.auth = AgentAuth(key_path, nonce_store=self.store)
-        self.market = MarketService(controller=self.lab_controller, store=self.store)
-        self.network = LocalNetworkObserver()
-        self.telemetry = HostTelemetry()
+        _init_state(self, store_path, key_path)
 
     def service_actions(self) -> None:
         self.market.expire_leases()
@@ -84,7 +105,18 @@ class MarketHandler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(data, separators=(",", ":")).encode("utf-8"),
                    "application/json; charset=utf-8")
 
+    def _origin_allowed(self, origin: str | None) -> bool:
+        if not origin:
+            return True
+        if self.server.hosted:
+            host = self.headers.get("Host", "")
+            return origin in (f"https://{host}", f"http://{host}")
+        port = self.server.server_port
+        return origin in (f"http://127.0.0.1:{port}", f"http://localhost:{port}")
+
     def do_GET(self) -> None:
+        if self.server.hosted:
+            self.server.market.expire_leases()
         path = urlsplit(self.path).path
         if path == "/api/state":
             self._json(200, self.server.market.snapshot())
@@ -140,7 +172,8 @@ class MarketHandler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 self._json(400, {"error": str(exc)})
         elif path == "/api/health":
-            self._json(200, {"status": "ok", "mode": "simulation"})
+            self._json(200, {"status": "ok", "mode": "simulation",
+                             "hosted": bool(self.server.hosted)})
         elif path in ASSETS:
             filename, content_type = ASSETS[path]
             self._send(200, (WEBSITE / filename).read_bytes(), content_type)
@@ -154,8 +187,13 @@ class MarketHandler(BaseHTTPRequestHandler):
             return
         # Browser calls must be same-origin. This is a local demo safeguard,
         # not device authentication; real agents will need signed requests.
+        if self.server.hosted:
+            self.server.market.expire_leases()
+            if path in ("/api/agent/bid", "/api/wallet"):
+                self._json(403, {"error": "disabled in the hosted demo; run the app locally"})
+                return
         origin = self.headers.get("Origin")
-        if path != "/api/agent/bid" and origin and origin != f"http://127.0.0.1:{self.server.server_port}" and origin != f"http://localhost:{self.server.server_port}":
+        if path != "/api/agent/bid" and not self._origin_allowed(origin):
             self._json(403, {"error": "origin not permitted"})
             return
         try:

@@ -17,26 +17,36 @@
       this.lastFrame = 0;
       this.setupEvents();
       this.setDevices([]);
-      new ResizeObserver(() => this.draw(performance.now())).observe(canvas);
+      new ResizeObserver(() => {
+        if (matchMedia("(max-width: 620px)").matches !== this.mobile) this.setDevices(this.lastDevices);
+        else this.draw(performance.now());
+      }).observe(canvas);
       requestAnimationFrame((time) => this.frame(time));
     }
 
     setDevices(devices) {
+      this.lastDevices = devices;
+      const mobile = matchMedia("(max-width: 620px)").matches;
       const physical = devices.filter((device) => ["self", "gateway", "neighbor"].includes(device.kind));
-      const signature = JSON.stringify(physical.map((device) => [device.kind, device.address, device.status]));
+      const signature = JSON.stringify([mobile, ...physical.map((device) => [device.kind, device.address, device.status])]);
       if (signature === this.signature) return;
-      const previous = new Map(this.nodes.map((node) => [node.id, node]));
+      const previous = mobile === this.mobile ? new Map(this.nodes.map((node) => [node.id, node])) : new Map();
+      this.mobile = mobile;
       const base = [
-        {id: "internet", kind: "internet", name: "Internet", address: "Upstream · unmeasured", x: 105, y: 135},
-        {id: "gateway", kind: "gateway", name: "Gateway", address: physical.find((device) => device.kind === "gateway")?.address || "Default route unknown", x: 350, y: 135},
-        {id: "laptop", kind: "self", name: "This laptop", address: physical.find((device) => device.kind === "self")?.address || "Wi-Fi host", x: 650, y: 135},
+        {id: "internet", kind: "internet", name: "Internet", address: "Upstream · unmeasured", x: mobile ? 170 : 105, y: mobile ? 90 : 135},
+        {id: "gateway", kind: "gateway", name: "Gateway", address: physical.find((device) => device.kind === "gateway")?.address || "Default route unknown", x: mobile ? 170 : 350, y: mobile ? 245 : 135},
+        {id: "laptop", kind: "self", name: "This laptop", address: physical.find((device) => device.kind === "self")?.address || "Wi-Fi host", x: mobile ? 260 : 650, y: mobile ? 415 : 135},
       ];
       const neighbors = physical.filter((device) => device.kind === "neighbor");
       for (const [index, device] of neighbors.entries()) {
         base.push({id: `peer:${device.address}`, kind: "neighbor", name: "Observed address", address: device.address,
-          x: 105 + (index % 5) * 145, y: 325 + Math.floor(index / 5) * 120});
+          x: mobile ? (neighbors.length === 1 ? 80 : 80 + (index % 2) * 180) : 105 + (index % 5) * 145,
+          y: mobile ? (neighbors.length === 1 ? 415 : 545 + Math.floor(index / 2) * 120) : 325 + Math.floor(index / 5) * 120});
       }
-      this.worldHeight = Math.max(440, 430 + Math.floor(Math.max(0, neighbors.length - 1) / 5) * 120);
+      this.worldWidth = mobile ? 340 : 800;
+      this.worldHeight = mobile
+        ? (neighbors.length <= 1 ? 520 : 660 + Math.floor((neighbors.length - 1) / 2) * 120)
+        : Math.max(440, 430 + Math.floor(Math.max(0, neighbors.length - 1) / 5) * 120);
       this.canvas.style.height = `${Math.min(720, this.worldHeight)}px`;
       this.nodes = base.map((node) => ({...node,
         x: previous.get(node.id)?.x ?? node.x, y: previous.get(node.id)?.y ?? node.y}));
@@ -78,8 +88,8 @@
         this.canvas.height = height;
       }
       this.view = {width: box.width, height: box.height, dpr,
-        scale: Math.min((box.width - 30) / 800, (box.height - 30) / this.worldHeight) * this.zoom};
-      this.view.offsetX = (box.width - 800 * this.view.scale) / 2 + this.pan.x;
+        scale: Math.min((box.width - 30) / this.worldWidth, (box.height - 30) / this.worldHeight) * this.zoom};
+      this.view.offsetX = (box.width - this.worldWidth * this.view.scale) / 2 + this.pan.x;
       this.view.offsetY = (box.height - this.worldHeight * this.view.scale) / 2 + this.pan.y;
     }
 
@@ -106,7 +116,7 @@
       this.canvas.addEventListener("pointermove", (event) => {
         const point = this.point(event);
         if (this.dragged) {
-          this.dragged.x = Math.max(65, Math.min(735, point.x));
+          this.dragged.x = Math.max(55, Math.min(this.worldWidth - 55, point.x));
           this.dragged.y = Math.max(65, Math.min(this.worldHeight - 55, point.y));
           this.draw(performance.now());
         } else {
@@ -142,9 +152,9 @@
       const {ctx, view} = this;
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
       ctx.clearRect(0, 0, view.width, view.height);
-      ctx.fillStyle = "#0c293b";
+      ctx.fillStyle = "#242139";
       ctx.fillRect(0, 0, view.width, view.height);
-      ctx.strokeStyle = "rgba(113,165,183,.12)";
+      ctx.strokeStyle = "rgba(190,180,224,.14)";
       ctx.lineWidth = 1;
       for (let x = 15; x < view.width; x += 24) for (let y = 15; y < view.height; y += 24) {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 1, y); ctx.stroke();
@@ -152,20 +162,22 @@
       ctx.translate(view.offsetX, view.offsetY);
       ctx.scale(view.scale, view.scale);
       const internet = this.node("internet"), gateway = this.node("gateway"), laptop = this.node("laptop");
-      this.drawLink(internet, gateway, true, "#4e7a8c");
-      this.drawLink(gateway, laptop, false, "#4b9ca8");
+      this.drawLink(internet, gateway, true, "#6b647f");
+      this.drawLink(gateway, laptop, false, "#9386d9");
       for (const peer of this.nodes.filter((node) => node.kind === "neighbor"))
-        this.drawLink(gateway, peer, true, "#4e7a8c");
+        this.drawLink(gateway, peer, true, "#6b647f");
       if (this.motion) {
-        this.drawParticles(gateway, laptop, this.traffic.rxPps, "#7facee", time, false);
-        this.drawParticles(gateway, laptop, this.traffic.txPps, "#61ded0", time, true);
+        this.drawParticles(gateway, laptop, this.traffic.rxPps, "#b4a9ff", time, false);
+        this.drawParticles(gateway, laptop, this.traffic.txPps, "#ff9b78", time, true);
       }
       for (const node of this.nodes) this.drawNode(node);
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-      ctx.fillStyle = "#7fa5b4";
+      ctx.fillStyle = "#aaa5c4";
       ctx.font = "11px Segoe UI, Arial, sans-serif";
-      ctx.fillText("MOVING DOTS · laptop adapter activity; exact path unverified", 15, view.height - 28);
-      ctx.fillText("DASHED · connection inferred, traffic unknown", 15, view.height - 12);
+      if (!this.mobile) {
+        ctx.fillText("Moving dots · laptop activity; exact path unverified", 15, view.height - 28);
+        ctx.fillText("Dashed links · traffic unknown", 15, view.height - 12);
+      }
     }
 
     drawLink(from, to, dashed, color) {
@@ -198,18 +210,18 @@
       const {ctx} = this;
       const active = node.id === this.selected;
       ctx.beginPath(); ctx.roundRect(node.x - 37, node.y - 34, 74, 68, 14);
-      ctx.fillStyle = node.kind === "self" ? "#1a5664" : "#173d51";
+      ctx.fillStyle = node.kind === "self" ? "#514569" : "#353149";
       ctx.fill();
-      ctx.strokeStyle = active ? "#6ce2d5" : "#497487";
+      ctx.strokeStyle = active ? "#ff9b78" : "#706987";
       ctx.lineWidth = active ? 3 : 1.5; ctx.stroke();
       ctx.textAlign = "center";
-      ctx.fillStyle = node.kind === "self" ? "#79e8da" : "#b1d8de";
+      ctx.fillStyle = node.kind === "self" ? "#ffae91" : "#c8bfff";
       ctx.font = "29px Segoe UI Symbol, Arial, sans-serif";
       ctx.fillText(node.kind === "internet" ? "◎" : node.kind === "gateway" ? "▣" : node.kind === "self" ? "▤" : "◈", node.x, node.y + 10);
-      ctx.fillStyle = "#ecf7f5";
+      ctx.fillStyle = "#f7f4ff";
       ctx.font = "700 14px Segoe UI, Arial, sans-serif";
       ctx.fillText(node.name, node.x, node.y + 56);
-      ctx.fillStyle = "#91b3c0";
+      ctx.fillStyle = "#b7b1cc";
       ctx.font = "12px Segoe UI, Arial, sans-serif";
       ctx.fillText(node.address, node.x, node.y + 74);
       ctx.textAlign = "start";

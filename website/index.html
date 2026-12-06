@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f6fa">
+  <meta name="theme-color" content="#16132a">
   <meta name="description" content="BandwidthX interactive bandwidth auction prototype dashboard.">
   <title>BandwidthX — Network market simulator</title>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/studio-theme.css">
+  <link rel="stylesheet" href="/dashboard.css">
   <script src="/network-canvas.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -40,8 +41,17 @@
       <div class="page-content">
         <div id="error-banner" class="error-banner" role="alert" hidden></div>
         <section class="intro" aria-labelledby="page-title">
-          <div><p class="eyebrow">AUTONOMOUS BANDWIDTH MARKET</p><h1 id="page-title">Make room for<br><em>what matters now.</em></h1><p class="intro-copy">Watch two device agents compete for temporary capacity, while every device keeps its baseline connection.</p></div>
+          <div><p class="eyebrow">AUTONOMOUS BANDWIDTH MARKET</p><h1 id="page-title">Overview</h1><p class="intro-copy">Live laptop traffic, the bandwidth market and usage accounting at a glance.</p></div>
           <div class="intro-status"><span class="pulse-dot"></span><div><strong>Sandbox scenario</strong><span>10 Mbps controlled link</span></div></div>
+        </section>
+
+        <section class="kpi-strip" aria-label="Key figures">
+          <div class="kpi"><span>Receiving</span><strong data-mirror="rx-mbps">—</strong><small>Mbps, Wi-Fi adapter</small></div>
+          <div class="kpi"><span>Sending</span><strong data-mirror="tx-mbps">—</strong><small>Mbps, Wi-Fi adapter</small></div>
+          <div class="kpi"><span>Packet rate</span><strong data-mirror="packet-rate">—</strong><small>packets per second</small></div>
+          <div class="kpi"><span>Capacity in use</span><strong id="kpi-capacity">—</strong><small>of a 10 Mbps link</small></div>
+          <div class="kpi"><span>Usage quote</span><strong data-mirror="live-quote">—</strong><small>test credits, unpaid</small></div>
+          <div class="kpi"><span>Confirmed payments</span><strong data-mirror="live-settled">—</strong><small>on Hedera Testnet</small></div>
         </section>
 
         <section class="network-board" id="network" aria-labelledby="network-title">
@@ -58,7 +68,7 @@
         <section class="capacity-card" aria-labelledby="capacity-title">
           <div class="card-heading"><div><p class="section-kicker">CAPACITY MAP</p><h2 id="capacity-title">Who has the link?</h2></div><span id="round-badge" class="round-badge">Round 1</span></div>
           <div class="capacity-summary"><strong>10<span> Mbps</span></strong><p>Total capacity <span class="tiny-divider">·</span> 2 Mbps baseline per agent</p></div>
-          <div class="capacity-rail" role="img" aria-label="Allocated bandwidth" id="capacity-rail"><span class="rail-meeting" style="width:50%"></span><span class="rail-download" style="width:50%"></span><span class="rail-unused" style="width:0%"></span></div>
+          <div class="capacity-rail" role="img" aria-label="Allocated bandwidth" id="capacity-rail"><span class="rail-meeting" style="width:20%"></span><span class="rail-download" style="width:20%"></span><span class="rail-unused" style="width:60%"></span></div>
           <div class="rail-legend"><div><span class="legend-swatch meeting"></span><span>Meeting agent</span><strong id="meeting-rail-value">5 Mbps</strong></div><div><span class="legend-swatch download"></span><span>Download agent</span><strong id="download-rail-value">5 Mbps</strong></div><div><span class="legend-swatch unused"></span><span>Unallocated</span><strong id="unused-rail-value">0 Mbps</strong></div></div>
         </section>
 
@@ -72,6 +82,8 @@
           <section class="panel" id="devices" aria-labelledby="devices-title">
             <div class="panel-heading"><div><p class="section-kicker">DEVICE CONNECTIONS</p><h2 id="devices-title">Which devices are here?</h2></div></div>
             <p id="device-note" class="history-description">Checking this computer's network view…</p>
+            <div class="device-summary"><div><span>Listed</span><strong id="device-total">—</strong></div><div><span>Observed on LAN</span><strong id="device-lan">—</strong></div><div><span>Virtual agents</span><strong id="device-virtual">—</strong></div></div>
+            <div class="device-table-head" aria-hidden="true"><span>Device</span><span>Address</span><span>Type</span><span>Status</span></div>
             <div id="device-list" class="device-list" aria-live="polite"><p>Checking devices…</p></div>
           </section>
           <section class="panel" id="payments" aria-labelledby="pricing-title">
@@ -121,8 +133,8 @@
         <section id="market" class="market-section" aria-labelledby="market-title">
           <div class="section-heading"><div><p class="section-kicker">MARKET ROUND</p><h2 id="market-title">Set demand. Clear the round.</h2></div><p>Each round lasts 10 seconds in the proposed system. Here, you can step through rounds manually.</p></div>
           <div class="market-grid">
-            <article class="agent-card meeting-card" aria-labelledby="meeting-title"><div class="agent-top"><span class="agent-symbol meeting-symbol" aria-hidden="true">◉</span><span class="agent-state" id="meeting-state">BIDDING</span></div><h3 id="meeting-title">Meeting agent</h3><p>Protect a latency-sensitive video call.</p><div class="agent-allocation"><strong id="meeting-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="meeting-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="meeting-bid">Bid per extra Mbps <strong id="meeting-bid-value">6 credits</strong></label><input type="range" id="meeting-bid" min="1" max="8" value="6"><label class="toggle-row" for="meeting-active"><span>Meeting in progress</span><span class="switch"><input type="checkbox" id="meeting-active" checked><span class="switch-track"></span></span></label></article>
-            <article class="agent-card download-card" aria-labelledby="download-title"><div class="agent-top"><span class="agent-symbol download-symbol" aria-hidden="true">↓</span><span class="agent-state">BIDDING</span></div><h3 id="download-title">Download agent</h3><p>Use available capacity for a file transfer.</p><div class="agent-allocation"><strong id="download-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="download-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="download-bid">Bid per extra Mbps <strong id="download-bid-value">2 credits</strong></label><input type="range" id="download-bid" min="1" max="8" value="2"><div class="agent-footer"><span>Maximum request</span><strong>6 extra Mbps</strong></div></article>
+            <article class="agent-card meeting-card" aria-labelledby="meeting-title"><div class="agent-top"><span class="agent-symbol meeting-symbol" aria-hidden="true">◉</span><span class="agent-state" id="meeting-state">Bidding</span></div><h3 id="meeting-title">Meeting agent</h3><p>Protect a latency-sensitive video call.</p><div class="agent-allocation"><strong id="meeting-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="meeting-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="meeting-bid">Bid per extra Mbps <strong id="meeting-bid-value">6 credits</strong></label><input type="range" id="meeting-bid" min="1" max="8" value="6"><label class="toggle-row" for="meeting-active"><span>Meeting in progress</span><span class="switch"><input type="checkbox" id="meeting-active" checked><span class="switch-track"></span></span></label></article>
+            <article class="agent-card download-card" aria-labelledby="download-title"><div class="agent-top"><span class="agent-symbol download-symbol" aria-hidden="true">↓</span><span class="agent-state">Bidding</span></div><h3 id="download-title">Download agent</h3><p>Use available capacity for a file transfer.</p><div class="agent-allocation"><strong id="download-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="download-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="download-bid">Bid per extra Mbps <strong id="download-bid-value">2 credits</strong></label><input type="range" id="download-bid" min="1" max="8" value="2"><div class="agent-footer"><span>Maximum request</span><strong>6 extra Mbps</strong></div></article>
           </div>
           <div class="round-controls"><div><strong>Next decision</strong><span id="next-hint">Meeting and download will bid for the 6 Mbps pool.</span></div><div class="button-group"><button type="button" class="button-secondary" id="reset-button">Reset demo</button><button type="button" class="button-secondary" id="auto-button">Run buyer agents</button><button type="button" class="button-primary" id="run-button">Clear manual round</button></div></div>
           <div class="agent-controls"><div><strong>Signed device agents</strong><span id="pending-agents">No signed bids pending</span></div><button type="button" class="button-secondary" id="clear-agents-button" disabled>Clear signed bids</button></div>
@@ -130,7 +142,8 @@
 
         <div class="lower-grid">
           <section class="panel" aria-labelledby="activity-title"><div class="panel-heading"><div><p class="section-kicker">DECISION LOG</p><h2 id="activity-title">Latest result</h2></div><span class="panel-meta">SIMULATED</span></div><div id="activity-log" class="activity-log" aria-live="polite"></div></section>
-          <section id="policies" class="panel policy-panel" aria-labelledby="policy-title"><div class="panel-heading"><div><p class="section-kicker">GUARDRAILS</p><h2 id="policy-title">Limits stay in control.</h2></div></div><div class="policy-list"><div><span>Baseline per agent</span><strong>2 Mbps</strong></div><div><span>Meeting extra cap</span><strong>5 Mbps</strong></div><div><span>Download extra cap</span><strong>6 Mbps</strong></div><div><span>Cost cap per round</span><strong>20 credits</strong></div><div><span>Session budget</span><strong>100 credits each</strong></div></div><p class="policy-note">Bids above policy limits are reduced or rejected by the auction. Spending shown here is simulated and never moves money.</p></section>
+          <section id="policies" class="panel policy-panel" aria-labelledby="policy-title"><div class="panel-heading"><div><p class="section-kicker">GUARDRAILS</p><h2 id="policy-title">Limits stay in control.</h2></div></div><div class="policy-list"><div><span>Baseline per agent</span><strong>2 Mbps</strong></div><div><span>Meeting extra cap</span><strong>5 Mbps</strong></div><div><span>Download extra cap</span><strong>6 Mbps</strong></div><div><span>Cost cap per round</span><strong>20 credits</strong></div><div><span>Session budget</span><strong>100 credits each</strong></div></div>
+            <ol class="rules-list"><li><strong>Baseline first.</strong> Every admitted agent gets its baseline before any paid capacity. A round fails if the link cannot cover all baselines.</li><li><strong>Bids are checked.</strong> Each bid is validated against the registered agent, demand, lease length, per-round cost, remaining session budget and extra-bandwidth cap.</li><li><strong>Highest price wins each unit.</strong> One-Mbps units go to the highest offer. Ties rotate priority by round so no agent always wins.</li><li><strong>Leases expire.</strong> Paid capacity lasts 10 seconds, then the lab returns to baseline. Signed bids carry a timestamp and a one-use nonce.</li></ol><p class="policy-note">Bids above policy limits are reduced or rejected by the auction. Spending shown here is simulated and never moves money.</p></section>
         </div>
         <section class="panel history-panel" aria-labelledby="history-title"><div class="panel-heading"><div><p class="section-kicker">LEASE HISTORY</p><h2 id="history-title">Recorded obligations</h2></div><span class="panel-meta">NO PAYMENT MADE</span></div><p class="history-description">Unique lease records from the local audit database. Lab checks compare sender and receiver bytes. Router service verification and Hedera settlement remain pending.</p><div id="history-list" class="history-list" aria-live="polite"><p>No leases recorded yet. Clear a round to create one.</p></div></section>
         <footer>BandwidthX prototype <span>·</span> Allocations are simulated, not measured throughput or network service.</footer>

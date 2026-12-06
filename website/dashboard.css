@@ -1,0 +1,171 @@
+/* Dashboard layer: dark sidebar, full-width content, compact headers, per-route layouts. */
+:root {
+  --page: #f3f3f9;
+  --paper: #ffffff;
+  --ink: #1d1b33;
+  --muted: #6c6b85;
+  --line: #e5e5ef;
+  --violet: #6d5dfc;
+  --violet-soft: #efedff;
+  --coral: #f07a5f;
+  --coral-soft: #fff1eb;
+  --teal: #1fae95;
+  --teal-soft: #e5f7f3;
+  --side: #16132a;
+  --side-2: #1f1b3a;
+  --side-ink: #b8b5d4;
+}
+body { background: var(--page); }
+
+/* Sidebar */
+.app-shell { grid-template-columns: 248px minmax(0, 1fr); }
+.sidebar {
+  background: linear-gradient(180deg, var(--side) 0%, var(--side-2) 100%);
+  color: var(--side-ink);
+  border-right: 0;
+  padding: 26px 16px 22px;
+}
+.brand { color: #fff; margin: 0 10px 36px; }
+.brand-x { color: #a99fff; }
+.side-nav { gap: 4px; }
+.nav-link { color: var(--side-ink); border-radius: 10px; padding: 11px 13px; font-weight: 600; }
+.nav-link:hover { color: #fff; background: rgba(255,255,255,.06); }
+.nav-link.active { color: #fff; background: rgba(124,108,255,.24); box-shadow: inset 3px 0 0 #a99fff; }
+.nav-icon { color: #8a85b3; width: 20px; text-align: center; }
+.nav-link.active .nav-icon,.nav-link:hover .nav-icon { color: #c9c2ff; }
+.sidebar-rule { background: rgba(255,255,255,.1); }
+.sidebar-bottom p { color: #8d89ad; }
+
+/* Top bar and page header */
+.topbar { height: 60px; padding: 0 32px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.page-content { max-width: none; margin: 0; padding: 24px 32px 32px; }
+.intro { align-items: center; margin-bottom: 20px; gap: 20px; }
+.intro h1,.route-overview .intro h1 { font-family: Outfit, sans-serif; font-size: 28px !important; letter-spacing: -.02em !important; line-height: 1.15; color: var(--ink); }
+.intro h1 em { color: inherit; font-style: normal; }
+.intro-copy { margin: 6px 0 0; font-size: 14px; color: var(--muted); max-width: 760px; }
+.intro-status,.route-overview .intro-status { display: flex; padding: 10px 14px; border-radius: 12px; box-shadow: none; }
+.agent-state,.round-badge,.testnet-tag { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* Cards */
+.capacity-card,.metric-card,.agent-card,.panel,.network-board,.kpi {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px #1d1b330a, 0 8px 24px #1d1b3308;
+}
+.network-board { padding: 22px; }
+.network-head h2,.card-heading h2,.panel-heading h2,.section-heading h2,.measurement-panel h2 { font-size: 19px !important; letter-spacing: -.01em; }
+.panel,.capacity-card { padding: 22px; }
+.button-primary { background: var(--violet); border-color: var(--violet) !important; box-shadow: 0 4px 12px #6d5dfc33; }
+.button-primary:hover { background: #5847ea; }
+
+/* KPI strip (overview only) */
+.kpi-strip { display: none; }
+.route-overview .kpi-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.kpi { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; position: relative; overflow: hidden; }
+.kpi::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--violet); }
+.kpi:nth-child(2)::before { background: var(--coral); }
+.kpi:nth-child(3)::before { background: #9b8cff; }
+.kpi:nth-child(4)::before { background: var(--teal); }
+.kpi:nth-child(5)::before { background: #f4b740; }
+.kpi:nth-child(6)::before { background: #8c8aa5; }
+.kpi span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.kpi strong { font-family: Outfit, sans-serif; font-size: 24px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi small { font-size: 11px; color: #9a99b0; }
+
+/* Overview: a 12-column dashboard grid */
+.route-overview .page-content { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; grid-auto-flow: row dense; align-content: start; }
+.route-overview .page-content > * { grid-column: 1 / -1; margin: 0 !important; }
+.route-overview .network-board { grid-column: 1 / 9; grid-row: span 2; }
+.route-overview .capacity-card,.route-overview .metrics-grid { grid-column: 9 / 13; }
+.route-overview .metrics-grid { grid-template-columns: 1fr; gap: 12px; }
+.route-overview .commerce-grid { grid-column: 1 / 9; grid-template-columns: 1fr 1fr; gap: 18px; }
+.route-overview .lower-grid { grid-column: 9 / 13; grid-template-columns: 1fr; }
+.route-overview .network-stats,.route-overview .payment-flow,.route-overview .network-scope,
+.route-overview .measurement-panel,.route-overview .market-section,.route-overview .history-panel,
+.route-overview #wallet,.route-overview .policy-panel,.route-overview .device-summary,
+.route-overview #pricing-status,.route-overview #integration-status,.route-overview #settlement-status { display: none; }
+.route-overview .network-layout { margin-top: 16px; }
+.route-overview .capacity-summary strong { font-size: 44px; }
+
+/* Live network: map beside the counters */
+.route-network .network-layout { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+.route-network .network-stats { grid-template-columns: 1fr 1fr; }
+
+/* Devices: table beside the map */
+.route-devices .page-content { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; grid-auto-flow: row dense; align-content: start; }
+.route-devices .page-content > * { grid-column: 1 / -1; margin: 0 !important; }
+.route-devices .commerce-grid { grid-column: 1; }
+.route-devices .network-board { display: block; grid-column: 2; }
+.route-devices .network-stats,.route-devices .flow-panel,.route-devices .payment-flow,.route-devices .network-scope { display: none; }
+.route-devices .network-layout { grid-template-columns: 1fr; }
+.device-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+.device-summary div { background: #f8f8fc; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.device-summary span { font-size: 12px; color: var(--muted); }
+.device-summary strong { font-family: Outfit, sans-serif; font-size: 22px; color: var(--ink); }
+.device-table-head,.device-row { display: grid !important; grid-template-columns: 1.3fr 1fr 1fr 1.2fr; gap: 12px; align-items: center; }
+.device-table-head { padding: 10px 12px; margin-top: 8px; background: #f6f6fb; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.device-row { padding: 12px; border-bottom: 1px solid var(--line); }
+.device-row span { text-align: left !important; font-size: 13px; }
+.device-address { font-family: 'DM Mono', monospace; font-size: 12px !important; }
+.device-kind { justify-self: start; padding: 3px 9px; border-radius: 999px; font-size: 12px !important; font-weight: 600; background: var(--violet-soft); color: var(--violet) !important; }
+.device-gateway .device-kind { background: var(--teal-soft); color: #13866f !important; }
+.device-neighbor .device-kind { background: #fff6e3; color: #a7700b !important; }
+.device-virtual .device-kind { background: var(--coral-soft); color: #c4553b !important; }
+.route-overview .device-table-head,.route-overview .device-row { grid-template-columns: 1.3fr 1fr 1fr; }
+.route-overview .device-status,.route-overview .device-table-head span:last-child { display: none; }
+
+/* Market */
+.route-market .market-grid { gap: 18px; }
+.route-market .lower-grid { grid-template-columns: 1fr; }
+
+/* Payments */
+.route-payments .commerce-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+
+/* Guardrails: limit tiles plus the rules */
+.rules-list { display: none; }
+.route-policies .policy-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.route-policies .policy-list div { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #f8f8fc; }
+.route-policies .policy-list strong { font-family: Outfit, sans-serif; font-size: 22px; }
+.route-policies .rules-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0 6px; padding: 0; list-style: none; counter-reset: rule; }
+.route-policies .rules-list li { counter-increment: rule; position: relative; padding: 16px 16px 16px 54px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.route-policies .rules-list li::before { content: counter(rule); position: absolute; left: 16px; top: 15px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--violet-soft); color: var(--violet); font-weight: 700; font-size: 13px; }
+.route-policies .rules-list strong { color: var(--ink); }
+
+footer { padding-top: 8px; }
+
+@media (max-width: 1280px) {
+  .route-overview .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .route-overview .network-board,.route-overview .commerce-grid { grid-column: 1 / -1; grid-row: auto; }
+  .route-overview .capacity-card { grid-column: 1 / 7; }
+  .route-overview .metrics-grid { grid-column: 7 / 13; }
+  .route-overview .lower-grid { grid-column: 1 / -1; }
+  .route-policies .policy-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .route-devices .page-content { grid-template-columns: 1fr; }
+  .route-devices .commerce-grid,.route-devices .network-board { grid-column: 1; }
+  .route-network .network-layout { grid-template-columns: 1fr; }
+  .route-payments .commerce-grid,.route-overview .commerce-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 790px) {
+  .sidebar { background: var(--side); }
+  .topbar { padding: 0 18px; }
+  .page-content { padding: 18px 16px 24px; }
+  .route-overview .page-content { display: block; }
+  .route-overview .page-content > * { margin-bottom: 14px !important; }
+  .route-overview .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .route-policies .policy-list,.route-policies .rules-list { grid-template-columns: 1fr 1fr; }
+  .device-table-head { display: none !important; }
+  .device-row { grid-template-columns: 1fr 1fr; }
+}
+.capacity-summary { flex-wrap: wrap; gap: 4px 14px; }
+.capacity-summary strong { white-space: nowrap; }
+.route-overview .rail-legend { gap: 8px; }
+.route-policies .policy-list div { align-items: flex-start; } .route-policies .policy-list strong,.route-policies .policy-list span { text-align: left; }
+@media (max-width: 620px) {
+  .intro-status { display: none !important; }
+  .kpi strong { font-size: 20px; }
+  .side-nav { scrollbar-width: none; }
+  .side-nav::-webkit-scrollbar { display: none; }
+}

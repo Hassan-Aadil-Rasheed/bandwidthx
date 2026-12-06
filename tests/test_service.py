@@ -95,11 +95,12 @@ class HTTPTests(unittest.TestCase):
                 self.assertIn(b"Network operations", page)
                 self.assertIn(b'href="/styles.css"', page)
                 self.assertIn(b'href="/studio-theme.css"', page)
+                self.assertIn(b'href="/dashboard.css"', page)
                 self.assertIn(b'src="/app.js"', page)
                 self.assertIn(b'src="/network-canvas.js"', page)
         with urlopen(self.base + "/network-canvas.js") as response:
             self.assertIn(b"class NetworkCanvas", response.read())
-        for asset in ("/landing-v2.css", "/studio-theme.css"):
+        for asset in ("/landing-v2.css", "/studio-theme.css", "/dashboard.css"):
             with urlopen(self.base + asset) as response:
                 self.assertEqual(response.status, 200)
         result = self.request_json("/api/round", {"meeting_active": False,

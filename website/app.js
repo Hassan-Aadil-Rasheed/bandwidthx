@@ -144,16 +144,27 @@
     $("device-note").textContent = data.observation_source === "windows_neighbor_cache"
       ? "Read-only view from this computer's network cache. It may miss devices and cannot prove who is on Wi-Fi."
       : "Network observation is unavailable on this computer. Virtual test agents are listed below.";
+    const kindLabel = { self: "This laptop", gateway: "Gateway", neighbor: "LAN address", virtual: "Virtual agent" };
     for (const device of data.devices) {
       const row = document.createElement("div");
-      row.className = "device-row";
+      row.className = `device-row device-${device.kind || "other"}`;
       const name = document.createElement("strong");
       name.textContent = device.name;
+      const address = document.createElement("span");
+      address.className = "device-address";
+      address.textContent = device.address || "—";
+      const kind = document.createElement("span");
+      kind.className = "device-kind";
+      kind.textContent = kindLabel[device.kind] || "Other";
       const status = document.createElement("span");
-      status.textContent = device.address ? `${device.address} · ${device.status}` : device.status;
-      row.append(name, status);
+      status.className = "device-status";
+      status.textContent = device.status;
+      row.append(name, address, kind, status);
       list.append(row);
     }
+    $("device-total").textContent = data.devices.length;
+    $("device-lan").textContent = data.devices.filter((d) => d.kind === "neighbor" || d.kind === "gateway").length;
+    $("device-virtual").textContent = data.devices.filter((d) => d.kind === "virtual").length;
     networkCanvas.setDevices(data.devices);
     const neighbors = data.devices.filter((device) => device.kind === "neighbor");
     $("neighbor-count").textContent = `${neighbors.length} observed`;
@@ -324,7 +335,7 @@
     $("meeting-bid-value").textContent = `${$("meeting-bid").value} credits`;
     $("download-bid-value").textContent = `${$("download-bid").value} credits`;
     const meetingOn = $("meeting-active").checked;
-    $("meeting-state").textContent = meetingOn ? "BIDDING" : "IDLE";
+    $("meeting-state").textContent = meetingOn ? "Bidding" : "Idle";
     $("meeting-state").classList.toggle("idle", !meetingOn);
     $("next-hint").textContent = meetingOn
       ? "Meeting and download will bid for the 6 Mbps pool."
@@ -640,11 +651,12 @@
   $("route-name").textContent = route[0];
   document.title = `${route[0]} · BandwidthX`;
   const routeIntro = {
-    network: ["Live network activity.", "See what this laptop is receiving and sending as it happens."],
-    devices: ["Devices in view.", "See the addresses this laptop has recently observed on the local network."],
-    market: ["Explore the market.", "Test how the agents share extra bandwidth while keeping a baseline."],
-    payments: ["Usage and payments.", "Follow price per GB, local usage quotes, and confirmed settlement separately."],
-    policies: ["Rules that protect.", "See the caps and baseline used by each market round."]
+    overview: ["Overview", "Live laptop traffic, the bandwidth market and usage accounting at a glance."],
+    network: ["Live network", "What this laptop is receiving and sending, from real adapter counters."],
+    devices: ["Devices", "Addresses this laptop has recently observed on the local network, plus the virtual test agents."],
+    market: ["Market", "Set bids, clear rounds and measure how the agents share extra bandwidth above a baseline."],
+    payments: ["Payments", "Price per GB, local usage quotes, the Hedera Testnet wallet and confirmed settlement, kept separate."],
+    policies: ["Guardrails", "The baseline, caps and budgets every market round must respect."]
   }[route[1]];
   if (routeIntro) {
     $("page-title").textContent = routeIntro[0];
@@ -652,6 +664,16 @@
   }
   for (const link of document.querySelectorAll(".nav-link"))
     link.classList.toggle("active", link.getAttribute("href") === location.pathname);
+  function syncKpis() {
+    for (const el of document.querySelectorAll("[data-mirror]")) {
+      const source = $(el.dataset.mirror);
+      const text = source ? source.textContent.replace(/ test credits$/, "") : "";
+      if (source && el.textContent !== text) el.textContent = text;
+    }
+    const used = $("used-value");
+    if (used) $("kpi-capacity").textContent = used.textContent.replace(/\s*\/.*$/, "") + " Mbps";
+  }
+  setInterval(syncKpis, 1000);
   setBusy(true);
   loadTelemetry();
   loadPaymentActivity();

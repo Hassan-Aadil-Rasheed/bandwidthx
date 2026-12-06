@@ -75,3 +75,7 @@ Only operate on a network you administer or have permission to test. Do not trea
 
 See [docs/hackathon-plan.md](docs/hackathon-plan.md) for the event fit and the remaining evidence needed for a payment-based entry. Existing project work must be disclosed honestly under the event's continuity rules.
 The [resource map](docs/resources.md) links the official tools and documentation selected for the router, x402 payment, and agent-account work.
+
+## Router and payment integration work
+
+The router photo shows a ZTE ZXHN F670L, so the generic OpenWrt plan must **not** be run on that device. `python -m demo.router_plan --interface br-lan --meeting-ip 192.168.50.10 --download-ip 192.168.50.11` prints candidate OpenWrt `tc` commands and baseline restore commands without executing them; the addresses are examples. `python -m demo.integration_preflight` checks official Hedera x402 testnet facilitator support without signing or paying. The separate [payments test service](payments/README.md) is a testnet-only HTTP 402 demonstration and never claims to deliver bandwidth. Its route has no seller account configured by default.

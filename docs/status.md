@@ -9,17 +9,19 @@
 - Ten-second lease expiry and automatic return to baseline in the local traffic lab.
 - SQLite lease, measurement, and hash-chained audit history. Settlement stays pending.
 - Device status distinguishes this computer from virtual agents. A saved per-GB lab usage rate and quotes are shown in the website, without collecting payment.
+- OpenWrt class-update plan and baseline restore commands can be generated offline; no router commands have run. A separate Hedera x402 test service returns HTTP 402 for its demo route and the official facilitator's testnet capability has been checked. No payment was submitted.
 
 ## Requires a controlled router test
 
-- Identify the exact router model, firmware, and traffic path. The connected Wi-Fi's gateway may be a different device from the intended TP-Link router.
+- The supplied photo identifies a ZTE ZXHN F670L GPON ONT, not a TP-Link router. Confirm its firmware and traffic path, or put a separate OpenWrt-capable gateway behind it for isolated testing.
 - Implement and validate a bounded per-client controller for that router, with rollback and an emergency stop.
 - Measure throughput, latency, jitter, and loss for two real test clients before and after an allocation. The loopback lab currently measures throughput only.
 - Authenticate remote agents over TLS before binding the API beyond loopback.
 
 ## Requires external setup
 
-- Hedera testnet account and credentials, a seller account and HCS topic, plus verified router service before any settlement transaction.
+- Hedera testnet seller and buyer accounts, a funded buyer, an HCS topic if audit publication is chosen, plus verified router service before any bandwidth settlement transaction. The user must keep account keys private.
+- Hedera's terms require account holders to be at least 18 or the age of majority. An eligible adult must own and manage any testnet account used by this project.
 - An LLM provider and API key if natural-language preference interpretation is required. The current agent policy is deterministic.
 - ParticleCS/Bloxchain governance and ENS discovery remain stretch integrations after the core routed-network demonstration.
 

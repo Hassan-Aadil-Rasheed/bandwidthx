@@ -14,7 +14,9 @@ Before this payment work, BandwidthX had an auction, virtual buyer agents, a loc
 4. Keep an immutable revenue and cost ledger, including network costs and agent inference or compute costs. Link confirmed Hedera transactions to the lease and show the buyer what was actually delivered.
 5. Ask an independent counterparty to test the service. A transfer between the builder's own wallets does not satisfy the event's Most Profitable Agent requirement.
 
-No live transaction should be attempted until the user has created testnet identities and a bounded spend plan. Real payment also needs the physical router test; otherwise the project cannot prove that purchased bandwidth was delivered.
+No live transaction should be attempted until eligible account holders have created testnet identities and chosen a bounded spend plan. Real payment also needs the physical router test; otherwise the project cannot prove that purchased bandwidth was delivered.
+
+Hedera's [Terms of Use](https://hedera.com/terms/) require an account user to be at least 18 or the age of majority. If the project team includes a minor, an eligible adult must own and manage any Hedera account and decide whether to accept the terms. Do not ask the minor to register or share private keys.
 
 ## Submission checks
 

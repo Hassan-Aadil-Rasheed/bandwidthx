@@ -27,4 +27,4 @@ The [Most Profitable Agent requirements](https://ethglobal.com/events/agenticmar
 
 The [submission guidance](https://ethglobal.com/events/agenticmarkets/info/details) asks for a public repository, a 2–4 minute video, disclosure of pre-existing work, and clear attribution of AI-assisted code. It currently lists **6 December 2026, 12:00 pm EST** as the deadline (**10:30 pm India time**). Check the Hacker Dashboard before submitting. This repository contains a first local snapshot; it has not been published or submitted.
 
-Before live payment work, the project needs a confirmed TP-Link/OpenWrt model and two-client traffic path, Hedera testnet identities, and a chosen maximum spend. Keep private keys out of the repository and website.
+Before live payment work, the project needs a confirmed OpenWrt-capable gateway and two-client traffic path, Hedera testnet identities owned by eligible adults, and a chosen maximum spend. The pictured gateway is a ZTE ZXHN F670L, not a TP-Link. Keep private keys and the router-label photo out of the repository and website.

@@ -60,6 +60,14 @@
     $("price-per-gb").value = data.price_per_gb;
   }
 
+  async function loadIntegrations() {
+    const data = await request("/api/integrations");
+    const facilitator = data.hedera_facilitator;
+    $("integration-status").textContent = facilitator.hedera_testnet_supported
+      ? "Hedera testnet facilitator available. Router and payments are not connected."
+      : "Hedera testnet facilitator unavailable. Router and payments are not connected.";
+  }
+
   async function request(path, body) {
     const response = await fetch(path, {
       method: body === undefined ? "GET" : "POST",
@@ -272,6 +280,9 @@
     loadHistory().catch(() => {});
     loadDevices().catch(() => {});
     loadPricing().catch(() => {});
+    loadIntegrations().catch(() => {
+      $("integration-status").textContent = "Could not check Hedera testnet support. Payments are not connected.";
+    });
   }).catch(() => {
     setBusy(false);
     setError("The local auction API is unavailable. Start it with: python -m bandwidthx.server");

@@ -14,6 +14,7 @@ from .service import MarketService
 from .lab import LabController, TrafficLab
 from .store import AuditStore
 from .auth import AgentAuth, AuthError
+from .payments import check_facilitator
 
 
 WEBSITE = Path(__file__).resolve().parent.parent / "website"
@@ -88,6 +89,10 @@ class MarketHandler(BaseHTTPRequestHandler):
                 {"name": "Meeting agent", "status": "signed bid received" if "meeting" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
                 {"name": "Download agent", "status": "signed bid received" if "download" in snapshot["pending_agents"] else "virtual test agent", "kind": "virtual"},
             ], "router_clients_available": False})
+        elif path == "/api/integrations":
+            self._json(200, {
+                "router_connected": False, "hedera_facilitator": check_facilitator(),
+                "payment_enabled": False, "settled_transactions": 0})
         elif path == "/api/health":
             self._json(200, {"status": "ok", "mode": "simulation"})
         elif path in ASSETS:

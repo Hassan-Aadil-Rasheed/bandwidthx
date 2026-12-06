@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/studio-theme.css">
   <link rel="stylesheet" href="/dashboard.css">
   <script src="/network-canvas.js" defer></script>
+  <script src="/gate-canvas.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -29,7 +30,7 @@
       <div class="sidebar-bottom">
         <span class="sidebar-rule"></span>
         <div class="lab-label"><span class="lab-dot"></span> PROTOTYPE MODE</div>
-        <p>Simulated allocations on a 10 Mbps link. No gateway is connected.</p>
+        <p>Runs on this laptop. Test credits, not real money.</p>
       </div>
     </aside>
 
@@ -43,7 +44,7 @@
         <div id="error-banner" class="error-banner" role="alert" hidden></div>
         <div id="hosted-banner" class="hosted-banner" role="status" hidden><strong>Hosted demo.</strong> The auction, pricing, ledger and Hedera Testnet lookups run here. Live Wi-Fi counters, the device list and wallet saving need the local app: <code>python -m bandwidthx.server</code>.</div>
         <section class="intro" aria-labelledby="page-title">
-          <div><p class="eyebrow">AUTONOMOUS BANDWIDTH MARKET</p><h1 id="page-title">Overview</h1><p class="intro-copy">Live laptop traffic, the bandwidth market and usage accounting at a glance.</p></div>
+          <div><p class="eyebrow">PAY-AS-YOU-GO WI-FI</p><h1 id="page-title">Overview</h1><p class="intro-copy">Live laptop traffic, the bandwidth market and usage accounting at a glance.</p></div>
           <div class="intro-status"><span class="pulse-dot"></span><div><strong>Sandbox scenario</strong><span>10 Mbps controlled link</span></div></div>
         </section>
 
@@ -51,55 +52,53 @@
           <div class="panel gate-hero">
             <div class="gate-hero-text">
               <p class="section-kicker">PAY-AS-YOU-GO WI-FI</p>
-              <h2 id="gate-title">Every megabyte paid over x402. Every device throttled by what it is doing.</h2>
+              <h2 id="gate-title">Pay for what you use. Urgent work goes first.</h2>
               <ol class="gate-steps">
-                <li>Click <strong>Start Wi-Fi gate</strong> (allow Python on private networks if Windows asks).</li>
-                <li>On each phone: Wi-Fi settings → this network → Proxy → <strong>Manual</strong>, host and port below.</li>
-                <li>Open <strong>http://bandwidthx.gate</strong> on the phone to see its bill and say what it is doing.</li>
+                <li>Start the gate.</li>
+                <li>On a phone: Wi-Fi → this network → Proxy → <strong>Manual</strong>, using the address shown here.</li>
+                <li>Browse. The phone pays per megabyte and gets speed by what it is doing.</li>
               </ol>
             </div>
             <div class="gate-controls">
               <div class="gate-address"><span>Proxy address</span><strong id="gate-address">Gate is off</strong></div>
               <button id="gate-toggle" class="button-primary" type="button">Start Wi-Fi gate</button>
-              <label class="gate-capacity"><span>Shared capacity <strong id="gate-capacity-value">8 Mbps</strong></span><input id="gate-capacity" type="range" min="2" max="50" step="1" value="8"></label>
+              <label class="gate-capacity"><span>Shared speed <strong id="gate-capacity-value">8 Mbps</strong></span><input id="gate-capacity" type="range" min="2" max="50" step="1" value="8"></label>
             </div>
           </div>
           <div class="gate-kpis">
-            <div><span>Devices on the gate</span><strong id="gate-devices">0</strong><small id="gate-devices-sub">none connected</small></div>
-            <div><span>Live throughput</span><strong id="gate-throughput">0.00</strong><small>Mbps through the gate</small></div>
-            <div class="gate-kpi-pay"><span>x402 payments received</span><strong id="gate-payments">0</strong><small id="gate-payments-sub">0.000 test credits</small></div>
-            <div><span>Price</span><strong id="gate-price">—</strong><small>test credits per MB</small></div>
+            <div><span>Devices online</span><strong id="gate-devices">0</strong><small id="gate-devices-sub">none yet</small></div>
+            <div><span>Speed in use</span><strong id="gate-throughput">0.00</strong><small>Mbps</small></div>
+            <div class="gate-kpi-pay"><span>Payments</span><strong id="gate-payments">0</strong><small id="gate-payments-sub">0.000 credits</small></div>
+            <div><span>Price</span><strong id="gate-price">—</strong><small>credits per MB</small></div>
           </div>
-          <div class="panel gate-agent">
-            <div class="panel-heading">
-              <div><p class="section-kicker">PRIORITY AGENT</p><h2>Re-ranks devices and pays its own way</h2></div>
-              <div class="agent-controls-row"><span id="agent-next">next review —</span>
-                <div class="agent-interval" role="group" aria-label="Review interval"><button type="button" data-interval="15">15 s</button><button type="button" data-interval="60">1 min</button><button type="button" data-interval="300">5 min</button></div>
-                <button type="button" id="agent-run" class="button-secondary">Run now</button></div>
-            </div>
-            <div class="agent-cols">
-              <div class="agent-pnl">
-                <div><span>Revenue share</span><strong id="agent-revenue">0.000</strong><small id="agent-fee">25% of x402 payments</small></div>
-                <div><span>Spent on API tokens</span><strong id="agent-spent">0.000</strong><small>paid to the relayer</small></div>
-                <div class="agent-net"><span>Agent net</span><strong id="agent-net">0.000</strong><small id="agent-runs">0 reviews</small></div>
-              </div>
-              <div class="agent-relayer">
-                <div class="relayer-head"><span>Relayer · API token allowance</span><strong id="relayer-tokens">—</strong></div>
-                <div class="relayer-gauge"><i id="relayer-bar"></i><b id="relayer-low"></b></div>
-                <small id="relayer-meta">—</small>
-                <ul id="relayer-alerts" class="relayer-alerts"></ul>
-              </div>
-              <ol id="agent-log" class="agent-log"><li class="gate-empty">The agent reviews traffic once the gate is running.</li></ol>
-            </div>
+          <div class="panel gate-map">
+            <div class="panel-heading"><div><p class="section-kicker">LIVE</p><h2>Who is online, what they pay, who goes first</h2></div>
+              <div id="gate-legend" class="gate-legend"></div></div>
+            <canvas id="gate-canvas" class="gate-canvas" role="img" aria-label="Live map of devices on the Wi-Fi gate, their speed, priority and payments">The list below shows the same information.</canvas>
+            <p class="gate-map-key"><i class="k-coin"></i>x402 payment, 1 MB each <i class="k-cut"></i>agent's 25% cut <i class="k-ai"></i>AI tokens bought <span>#1 = first in line · ▲▼ = moved by the agent</span></p>
           </div>
           <div class="gate-grid">
             <div class="panel">
-              <div class="panel-heading"><div><p class="section-kicker">PRIORITY THROTTLING</p><h2>Who gets the bandwidth</h2></div></div>
-              <div id="gate-legend" class="gate-legend"></div>
+              <div class="panel-heading"><div><p class="section-kicker">DEVICES</p><h2>Speed and bill per device</h2></div></div>
               <div id="gate-clients" class="gate-clients"><p class="gate-empty">No device has used the gate yet.</p></div>
             </div>
-            <div class="panel">
-              <div class="panel-heading"><div><p class="section-kicker">LIVE x402 FEED</p><h2>Payments received</h2></div><span class="panel-meta">TEST CREDITS · NOT ON-CHAIN</span></div>
+            <div class="panel gate-agent">
+              <div class="panel-heading"><div><p class="section-kicker">THE RULES</p><h2>Priority agent</h2></div>
+                <div class="agent-interval" role="group" aria-label="How often the agent checks"><button type="button" data-interval="15">15 s</button><button type="button" data-interval="60">1 min</button><button type="button" data-interval="300">5 min</button></div></div>
+              <p class="agent-summary">Every few seconds it checks what each device is doing: submissions and calls speed up, streaming and games slow down. It keeps 25% of payments to pay for its own AI tokens.</p>
+              <div class="agent-pnl">
+                <div><span>Earned</span><strong id="agent-revenue">0.000</strong></div>
+                <div><span>Spent on tokens</span><strong id="agent-spent">0.000</strong></div>
+                <div class="agent-net"><span>Net</span><strong id="agent-net">0.000</strong></div>
+              </div>
+              <div class="agent-relayer">
+                <div class="relayer-head"><span>AI tokens left</span><strong id="relayer-tokens">—</strong></div>
+                <div class="relayer-gauge"><i id="relayer-bar"></i><b id="relayer-low"></b></div>
+                <small id="relayer-meta">—</small>
+              </div>
+              <div class="agent-controls-row"><span id="agent-next">—</span><button type="button" id="agent-run" class="button-secondary">Check now</button></div>
+              <ol id="agent-log" class="agent-log"></ol>
+              <p class="section-kicker gate-feed-title">LATEST PAYMENTS <span>test credits, not on-chain</span></p>
               <ol id="gate-feed" class="gate-feed"><li class="gate-empty">Waiting for the first payment…</li></ol>
             </div>
           </div>
@@ -149,7 +148,7 @@
           </section>
           <section class="panel" id="payments" aria-labelledby="pricing-title">
             <div class="panel-heading"><div><p class="section-kicker">USAGE PRICING</p><h2 id="pricing-title">Price per GB</h2></div><span class="panel-meta">TEST CREDITS</span></div>
-            <p class="history-description">Set a usage rate per GB. Auction bids choose priority; local lab bytes create a separate quote. No money moves.</p>
+            <p class="history-description">Set the price per GB. Bills here use test credits; no money moves.</p>
             <form id="pricing-form" class="pricing-form"><label for="price-per-gb">Test credits per GB</label><div><input id="price-per-gb" name="price_per_gb" type="number" min="1" max="100" step="1" value="2" required><button type="submit" class="button-primary">Save price</button></div></form>
             <div class="usage-summary"><span>Measured premium data</span><strong id="usage-gb">0.000 GB</strong><span>Quoted earnings</span><strong id="quoted-earnings">0.000 test credits</strong></div>
             <p id="pricing-status" class="pricing-note" role="status">Payment is not connected.</p>
@@ -186,13 +185,13 @@
         </div>
 
         <section class="measurement-panel" aria-labelledby="measurement-title">
-          <div><p class="section-kicker">REAL TRAFFIC · LOCAL LAB</p><h2 id="measurement-title">Measure the test streams</h2><p>Send bytes through two isolated loopback streams and compare measured throughput with the auction allocation. This does not measure your Wi-Fi or router.</p></div>
+          <div><p class="section-kicker">REAL TRAFFIC · LOCAL LAB</p><h2 id="measurement-title">Measure the test streams</h2><p>Send real bytes through two test streams on this laptop and check they get the speed the market gave them.</p></div>
           <div class="measurement-values"><div><span>Meeting received</span><strong id="meeting-measured">—</strong><small id="meeting-sent">Sender: —</small></div><div><span>Download received</span><strong id="download-measured">—</strong><small id="download-sent">Sender: —</small></div></div>
           <div class="measurement-action"><button type="button" class="button-primary" id="measure-button">Measure lab traffic</button><span id="measurement-status" role="status">No measurement yet</span></div>
         </section>
 
         <section id="market" class="market-section" aria-labelledby="market-title">
-          <div class="section-heading"><div><p class="section-kicker">MARKET ROUND</p><h2 id="market-title">Set demand. Clear the round.</h2></div><p>Each round lasts 10 seconds in the proposed system. Here, you can step through rounds manually.</p></div>
+          <div class="section-heading"><div><p class="section-kicker">MARKET ROUND</p><h2 id="market-title">Set demand. Clear the round.</h2></div><p>Each round is 10 seconds. Step through them by hand here.</p></div>
           <div class="market-grid">
             <article class="agent-card meeting-card" aria-labelledby="meeting-title"><div class="agent-top"><span class="agent-symbol meeting-symbol" aria-hidden="true">◉</span><span class="agent-state" id="meeting-state">Bidding</span></div><h3 id="meeting-title">Meeting agent</h3><p>Protect a latency-sensitive video call.</p><div class="agent-allocation"><strong id="meeting-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="meeting-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="meeting-bid">Bid per extra Mbps <strong id="meeting-bid-value">6 credits</strong></label><input type="range" id="meeting-bid" min="1" max="8" value="6"><label class="toggle-row" for="meeting-active"><span>Meeting in progress</span><span class="switch"><input type="checkbox" id="meeting-active" checked><span class="switch-track"></span></span></label></article>
             <article class="agent-card download-card" aria-labelledby="download-title"><div class="agent-top"><span class="agent-symbol download-symbol" aria-hidden="true">↓</span><span class="agent-state">Bidding</span></div><h3 id="download-title">Download agent</h3><p>Use available capacity for a file transfer.</p><div class="agent-allocation"><strong id="download-total">5</strong><span>Mbps allocated</span></div><div class="agent-breakdown" id="download-breakdown">2 baseline + 3 extra</div><label class="bid-label" for="download-bid">Bid per extra Mbps <strong id="download-bid-value">2 credits</strong></label><input type="range" id="download-bid" min="1" max="8" value="2"><div class="agent-footer"><span>Maximum request</span><strong>6 extra Mbps</strong></div></article>
@@ -206,8 +205,8 @@
           <section id="policies" class="panel policy-panel" aria-labelledby="policy-title"><div class="panel-heading"><div><p class="section-kicker">GUARDRAILS</p><h2 id="policy-title">Limits stay in control.</h2></div></div><div class="policy-list"><div><span>Baseline per agent</span><strong>2 Mbps</strong></div><div><span>Meeting extra cap</span><strong>5 Mbps</strong></div><div><span>Download extra cap</span><strong>6 Mbps</strong></div><div><span>Cost cap per round</span><strong>20 credits</strong></div><div><span>Session budget</span><strong>100 credits each</strong></div></div>
             <ol class="rules-list"><li><strong>Baseline first.</strong> Every admitted agent gets its baseline before any paid capacity. A round fails if the link cannot cover all baselines.</li><li><strong>Bids are checked.</strong> Each bid is validated against the registered agent, demand, lease length, per-round cost, remaining session budget and extra-bandwidth cap.</li><li><strong>Highest price wins each unit.</strong> One-Mbps units go to the highest offer. Ties rotate priority by round so no agent always wins.</li><li><strong>Leases expire.</strong> Paid capacity lasts 10 seconds, then the lab returns to baseline. Signed bids carry a timestamp and a one-use nonce.</li></ol><p class="policy-note">Bids above policy limits are reduced or rejected by the auction. Spending shown here is simulated and never moves money.</p></section>
         </div>
-        <section class="panel history-panel" aria-labelledby="history-title"><div class="panel-heading"><div><p class="section-kicker">LEASE HISTORY</p><h2 id="history-title">Recorded obligations</h2></div><span class="panel-meta">NO PAYMENT MADE</span></div><p class="history-description">Unique lease records from the local audit database. Lab checks compare sender and receiver bytes. Router service verification and Hedera settlement remain pending.</p><div id="history-list" class="history-list" aria-live="polite"><p>No leases recorded yet. Clear a round to create one.</p></div></section>
-        <footer>BandwidthX prototype <span>·</span> Allocations are simulated, not measured throughput or network service.</footer>
+        <section class="panel history-panel" aria-labelledby="history-title"><div class="panel-heading"><div><p class="section-kicker">LEASE HISTORY</p><h2 id="history-title">Recorded obligations</h2></div><span class="panel-meta">NO PAYMENT MADE</span></div><p class="history-description">Every lease, stored in a tamper-evident log. Not yet settled on Hedera.</p><div id="history-list" class="history-list" aria-live="polite"><p>No leases recorded yet. Clear a round to create one.</p></div></section>
+        <footer>BandwidthX prototype <span>·</span> Wi-Fi gate traffic is real. Market rounds are a simulation.</footer>
       </div>
     </main>
   </div>

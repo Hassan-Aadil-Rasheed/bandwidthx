@@ -163,7 +163,7 @@ class Client:
         self.pay_lock = threading.Lock()
         self.blocked = False
         self.multiplier = 1.0
-        self.verdict = "not reviewed yet"
+        self.verdict = "not checked yet"
         self.window_tasks: dict[str, int] = collections.Counter()
 
 
@@ -250,13 +250,13 @@ class PriorityAgent:
                     heavy = (client.window_tasks["streaming"] + client.window_tasks["gaming"]) / total
                     name = gate._device_label(client.ip)[0]
                     if urgent >= 0.3:
-                        multiplier, verdict = 1.5, f"boosted: {urgent:.0%} submission or call traffic"
+                        multiplier, verdict = 1.5, f"sped up: {urgent:.0%} submissions or calls"
                     elif heavy >= 0.6:
-                        multiplier, verdict = 0.5, f"lowered: {heavy:.0%} streaming or gaming"
+                        multiplier, verdict = 0.5, f"slowed: {heavy:.0%} streaming or games"
                     else:
-                        multiplier, verdict = 1.0, "kept: mixed browsing"
+                        multiplier, verdict = 1.0, "normal: mixed use"
                     if multiplier != client.multiplier:
-                        changes.append(f"{name} ×{client.multiplier:g} → ×{multiplier:g}")
+                        changes.append(f"{name} (.{client.ip.rsplit('.', 1)[-1]}) {'back to normal' if multiplier == 1 else 'sped up' if multiplier > 1 else 'slowed'}")
                     client.multiplier, client.verdict = multiplier, verdict
                     client.window_tasks.clear()
                 status = "ran"

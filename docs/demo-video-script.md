@@ -10,11 +10,11 @@ python -m bandwidthx.server
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0:00–0:20 | Landing page `/` | "BandwidthX is a market where agents bid for spare bandwidth on a shared network, with every lease measured and audited." |
-| 0:20–0:50 | `/app/network` | "These are real Wi-Fi adapter counters from this laptop. The map shows the gateway and observed neighbors. There are no fake packet dots: we only draw what we measure." |
-| 0:50–1:40 | `/app/market` | Change a bid, click **Clear manual round**, then **Measure lab traffic**. "The auction reserves a baseline, ranks one-Mbps units by price, and enforces budgets. The lab sends real bytes through two rate-limited streams. The lease expires after 10 seconds and returns to baseline." Click **Run buyer agents** and point at the decision log. |
-| 1:40–2:30 | `/app/payments` | "Lab-verified bytes become a per-GB usage quote. The x402 server uses @x402/hedera against the Hedera testnet facilitator, and the wallet panel switches to Hedera Testnet and reads balances from the Mirror Node. The audit chain is verified live." Type `0.0.1000` and click **Check Testnet balance**. |
-| 2:00–2:40 | `/app/wifi` with a phone on the proxy | Start the gate. Play YouTube on one phone and open ethglobal.com on another. "Each phone pays per megabyte over x402; the feed shows every receipt. The submission gets ten times YouTube's weight, so the video drops to a trickle while the upload flies." Click **Empty wallet** on the YouTube phone to show the 402. |
-| 2:30–3:00 | `/app/guardrails` or the README | "What's next: a real OpenWrt gateway to enforce leases, then live testnet settlement. Settlement stays fail-closed until delivery is verified. Code is on GitHub at Hassan-Aadil-Rasheed/bandwidthx." |
+| 0:00–0:20 | Landing page `/` | "At a hackathon, everyone shares one Wi-Fi. A few people streaming YouTube can stall the team uploading at 10:29. BandwidthX is Wi-Fi that governs itself: you pay for what you use, and clear rules decide who goes first." |
+| 0:20–0:40 | `/app/wifi`, top | Point at the address. "This laptop runs the gate. My iPhone and tablet use it as their Wi-Fi proxy." |
+| 0:40–1:40 | `/app/wifi`, live map | iPhone plays YouTube; tablet downloads a big file from GitHub. "Each coin is an x402 payment: one megabyte, signed by the phone's wallet, checked by the gate, with a receipt in a tamper-evident log. The rules give a submission ten times YouTube's weight, so the GitHub download takes most of the speed and YouTube drops." |
+| 1:40–2:20 | Priority agent panel | "The agent enforces the rules. Every 15 seconds it checks what each phone did: it sped up the tablet and slowed the YouTube phone. It keeps a 25% cut and spends it on its own AI tokens, so it pays its own way. Here's its net." |
+| 2:20–2:40 | A device card → **Empty wallet** | "Run out of credit and the gate answers 402 Payment Required until you top up." |
+| 2:40–3:00 | README | "Today payments are test credits; the Hedera x402 server is built and switches on once testnet accounts are set. Code is on GitHub at Hassan-Aadil-Rasheed/bandwidthx." |
 
 Upload the MP4 on the ETHGlobal project's **Video** step, then tick the pledges on **Final** and click **Submit project**.

@@ -316,3 +316,42 @@ footer { padding-top: 8px; }
 @media (max-width: 1100px) { .agent-cols { grid-template-columns: 1fr; } }
 .agent-log li.is-idle { background: #f8f8fc; } .agent-log li.is-idle strong { color: var(--muted); font-weight: 600; }
 #agent-run:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Wi-Fi gate, simplified: live map, compact device cards, rules panel. */
+.gate-map .panel-heading { flex-wrap: wrap; gap: 10px; }
+.gate-canvas { display: block; width: 100%; height: 440px; border-radius: 16px; margin-top: 12px; background: #1c1932; }
+.gate-map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 10px 2px 0; font-size: 12px; color: var(--muted); }
+.gate-map-key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: -8px; }
+.gate-map-key span { margin-left: auto; }
+.k-coin { background: #ffb547; } .k-cut { background: #2fd3b0; } .k-ai { background: #b9b0ff; }
+.gate-grid { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr) !important; align-items: start; }
+.gate-client { gap: 8px; padding: 12px 14px; }
+.gate-client header strong small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.gate-client header .task-text { font-family: inherit !important; font-size: 13px !important; font-weight: 600; }
+.task-text.task-submission { color: #13866f !important; } .task-text.task-call { color: var(--violet) !important; }
+.task-text.task-streaming { color: #c4553b !important; } .task-text.task-gaming { color: #a7700b !important; }
+.gate-bar { height: 8px; border-radius: 999px; background: #f0eff6; overflow: hidden; }
+.gate-bar i { display: block; height: 100%; border-radius: inherit; background: #9b8cff; transition: width .6s ease; }
+.gate-bar.task-submission i { background: #1fae95; } .gate-bar.task-call i { background: #6d5dfc; }
+.gate-bar.task-gaming i { background: #f4b740; } .gate-bar.task-streaming i { background: #f07a5f; }
+.agent-note { font-weight: 700; } .agent-note.up { color: #13866f; } .agent-note.down { color: #c4553b; }
+.gate-actions select { border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; background: #fff; color: var(--ink); }
+.gate-agent { display: grid; gap: 12px; align-content: start; }
+.agent-summary { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.gate-agent .agent-pnl { grid-template-columns: repeat(3, 1fr); }
+.gate-agent .agent-pnl div { padding: 8px 12px; }
+.gate-agent .agent-pnl strong { font-size: 19px; }
+.gate-agent .agent-controls-row { justify-content: space-between; }
+.gate-agent .agent-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gate-agent .agent-log li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 8px 10px; border-radius: 10px; background: #f8f8fc; }
+.gate-agent .agent-log li span { color: var(--muted); white-space: nowrap; }
+.gate-feed-title { margin: 6px 0 0; display: flex; justify-content: space-between; }
+.gate-feed-title span { font-weight: 500; letter-spacing: 0; text-transform: none; color: #9a99b0; }
+.gate-feed { max-height: none; margin: 0; gap: 4px; }
+.gate-feed li { padding: 7px 10px; gap: 8px; font-size: 12px; }
+.gate-feed li > span { flex: 1; font-size: 12px !important; color: var(--ink) !important; }
+.gate-feed li small { color: var(--muted); }
+.gate-feed li time { color: var(--muted); font-size: 11px; min-width: 48px; text-align: right; }
+.gate-feed .type-icon { width: 16px; height: 16px; }
+@media (max-width: 1100px) { .gate-grid { grid-template-columns: 1fr !important; } }
+@media (max-width: 620px) { .gate-canvas { height: 520px; } .gate-map-key span { margin-left: 0; } }

@@ -1,31 +1,26 @@
 # BandwidthX
 
-**Fair Wi-Fi for crowded rooms.** Every device pays per megabyte over x402, and a self-funding agent hands the bandwidth to whoever needs it most, like the team uploading its hackathon video at 10:29.
+**Shared Wi-Fi that governs itself.** People use the Wi-Fi, pay only for the megabytes they use, and clear rules decide who goes first. The team uploading its hackathon video at 10:29 beats the YouTube binge.
 
 ```mermaid
 flowchart LR
-  P[Phones & laptops] -- traffic via proxy --> G[Wi-Fi gate<br/>meter · throttle]
-  G -- throttled relay --> I[Internet]
-  G -- 1 MB used --> M[x402 merchant<br/>402 → signed → receipt]
-  M -- +1 MB paid --> G
-  M -- receipt --> A[(Audit chain<br/>SHA-256 · SQLite)]
-  M -- 25% revenue --> PA[Priority agent<br/>re-ranks every 1–5 min]
-  PA -- weights ×0.5–1.5 --> G
-  PA -- pays credits --> R[Relayer<br/>credits → API tokens]
-  R -- tokens · low alerts --> PA
-  M -. settlement off .-> H[Hedera Testnet<br/>@x402/hedera]
+  P[Phones] -- use: browse via proxy --> G[Wi-Fi gate<br/>meters and shares speed]
+  G --> I[Internet]
+  P -- pay: x402, per MB --> O[Gate owner]
+  O -- 25% cut --> A[Priority agent<br/>enforces the rules]
+  A -- govern: speed up / slow down --> G
+  A -- buys --> T[AI tokens]
 ```
 
-## What it does
+## Use. Pay. Govern.
 
 | | |
 | --- | --- |
-| **Pay per MB** | Each device pays one megabyte at a time: `402` + `PAYMENT-REQUIRED` → signed `PAYMENT-SIGNATURE` → `PAYMENT-RESPONSE` receipt. The live feed shows every payment. |
-| **Priority throttling** | Submission sites ×10, calls ×6, browsing ×3, games ×1.5, streaming ×1. Unused share flows to whoever needs it. |
-| **Self-funding agent** | Every 15 s, 1 min or 5 min it re-ranks devices from their traffic, keeps 25% of x402 revenue and buys API tokens from a relayer that alerts when the allowance runs low. |
-| **Device scan** | Finds phones, laptops and TVs on the Wi-Fi, with the evidence for each label. |
-| **Live network** | Real adapter traffic on an interactive map. |
-| **Agent market** | Signed buyer agents bid for extra Mbps in a budget-capped auction. |
+| **Use** | A laptop runs the gate. Phones set it as their Wi-Fi proxy and browse as normal. The gate sees which site each connection goes to, never the content. |
+| **Pay** | Each phone pays per megabyte over x402: `402 Payment Required` → signed payment → receipt. An empty wallet gets `402` and pauses. Every payment shows live. |
+| **Govern** | The rules: submissions ×10, calls ×6, browsing ×3, games ×1.5, streaming ×1. Unused speed goes to whoever needs it. Every 15 s to 5 min an agent checks what each phone is doing and speeds it up or slows it down. It keeps 25% of payments to buy the AI tokens it runs on. |
+
+Also included: a Wi-Fi device scan (phones, laptops, TVs), a live network map, and an agent bandwidth auction simulation.
 
 ## Run it
 
@@ -33,13 +28,13 @@ flowchart LR
 python -m bandwidthx.server
 ```
 
-Open http://127.0.0.1:8000, go to **Wi-Fi gate**, click **Start**, then set a phone's Wi-Fi proxy to *Manual* with the laptop's address and port `8888`. Tests: `python -m unittest discover -s tests`.
+Open http://127.0.0.1:8000 → **Wi-Fi gate** → **Start**. On a phone on the same Wi-Fi, set Proxy to *Manual* with the address shown and port `8888`. Tests: `python -m unittest discover -s tests`.
 
-## Honest limits
+## Limits
 
-- Payments settle in **test credits** checked by the gate, not on Hedera. The `@x402/hedera` server and Testnet wallet panel are built but stay off until an eligible account holder configures accounts.
-- Only traffic through the proxy is metered or throttled. The home router is not controlled.
-- The agent's token use is metered by the relayer; its decisions come from a deterministic rule, not a hosted model.
+- Payments use **test credits** checked by the gate, not on-chain. The Hedera x402 server and testnet wallet are built but stay off until testnet accounts are configured.
+- Only traffic through the proxy is metered. The router itself is not controlled.
+- The agent follows a fixed rule, not a hosted AI model; the relayer meters the tokens it would use.
 
 <details>
 <summary>Full technical notes</summary>

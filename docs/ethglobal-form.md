@@ -8,7 +8,7 @@ BandwidthX
 
 ## Short description (≤100 characters)
 
-Agents bid for spare Wi-Fi bandwidth in a fair, budget-capped auction with measured, auditable leases.
+Agents bid for spare Wi-Fi bandwidth in a budget-capped auction with measured, auditable leases.
 
 ## Description
 
@@ -34,8 +34,8 @@ For the router milestone, bandwidthx/openwrt.py generates bounded Linux tc HTB c
 
 ## Links
 
-- GitHub: https://github.com/Hassan-Aadil-Rasheed/bandwidthx (to be created)
-- Demo video: (to be uploaded)
+- GitHub: https://github.com/Hassan-Aadil-Rasheed/bandwidthx
+- Demo video: record from [demo-video-script.md](demo-video-script.md)
 - Live demo: runs locally only (`python -m bandwidthx.server`, then http://127.0.0.1:8000). The API binds to loopback on purpose.
 
 ## Tech stack
@@ -54,3 +54,8 @@ Code, tests and docs were written with AI coding assistants (OpenAI Codex, Googl
 
 - Selected: Hedera, Most Profitable Agent, with this disclosure: "BandwidthX is pre-settlement. The @x402/hedera resource server, hedera:testnet facilitator check, Hedera Testnet wallet panel, Mirror Node lookups and hash-chained revenue/cost ledger are built and tested, but no testnet payment has been settled yet. Settlement stays fail-closed until delivery is verified at a real gateway and adult-owned testnet accounts are configured."
 - Not selected: Built on Hedera (continuity), ENS, Uniswap.
+
+## Form state
+
+- Track: Building from Scratch. Submission type: Partner Prizes only, because Top 10 needs a live public deployment and BandwidthX runs on loopback.
+- Images: `docs/assets/` (logo, cover, four screenshots rendered from the running app).

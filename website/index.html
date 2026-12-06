@@ -83,7 +83,8 @@
           <section class="panel" id="devices" aria-labelledby="devices-title">
             <div class="panel-heading"><div><p class="section-kicker">DEVICE CONNECTIONS</p><h2 id="devices-title">Which devices are here?</h2></div><div class="scan-controls"><button type="button" class="button-secondary" id="scan-devices-button">Scan Wi-Fi</button><span id="scan-result" class="scan-result" role="status"></span></div></div>
             <p id="device-note" class="history-description">Checking this computer's network view…</p>
-            <div class="device-summary"><div><span>Listed</span><strong id="device-total">—</strong></div><div><span>Observed on LAN</span><strong id="device-lan">—</strong></div><div><span>Virtual agents</span><strong id="device-virtual">—</strong></div></div>
+            <div class="device-summary"><div class="sum-phone"><span>Phones</span><strong id="device-phones">—</strong></div><div class="sum-computer"><span>Laptops &amp; PCs</span><strong id="device-computers">—</strong></div><div class="sum-other"><span>Other / unknown</span><strong id="device-other">—</strong></div><div class="sum-virtual"><span>Virtual agents</span><strong id="device-virtual">—</strong></div></div>
+            <div class="device-filters" role="group" aria-label="Filter devices"><button type="button" data-filter="all" class="active">All</button><button type="button" data-filter="phone">Phones</button><button type="button" data-filter="computer">Laptops &amp; PCs</button><button type="button" data-filter="other">Other</button><button type="button" data-filter="virtual">Agents</button></div>
             <div class="device-table-head" aria-hidden="true"><span>Device</span><span>Address</span><span>Type</span><span>Status</span></div>
             <div id="device-list" class="device-list" aria-live="polite"><p>Checking devices…</p></div>
           </section>

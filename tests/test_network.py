@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from bandwidthx.network import LocalNetworkObserver, format_observation, scan_targets
+from bandwidthx.network import LocalNetworkObserver, classify, format_observation, scan_targets
 
 
 class NetworkObservationTests(unittest.TestCase):
@@ -66,7 +66,7 @@ class NetworkObservationTests(unittest.TestCase):
 
         now = [0]
         with patch("bandwidthx.network.sys.platform", "win32"):
-            observer = LocalNetworkObserver(clock=lambda: now[0], runner=runner)
+            observer = LocalNetworkObserver(clock=lambda: now[0], runner=runner, prober=lambda ips: {})
             result = observer.scan()
             scan_script = next(script for script in scripts if "SendPingAsync" in script)
             self.assertIn("'192.168.1.254'", scan_script)
@@ -77,3 +77,19 @@ class NetworkObservationTests(unittest.TestCase):
             now[0] = 16 * 60
             later = observer.snapshot()
             self.assertNotIn("192.168.1.30", str(later))
+
+    def test_classifies_devices_with_evidence(self):
+        self.assertEqual(classify({"name": "Android_E4C1UBQ6"})["device_type"], "phone")
+        self.assertEqual(classify({"name": "Adils-MacBook-Pro"})["device_type"], "computer")
+        self.assertEqual(classify({"name": "Living-Room-TV"})["device_type"], "tv")
+        self.assertEqual(classify({"ports": [62078]})["type_basis"], "iPhone/iPad sync service")
+        self.assertEqual(classify({"ports": [445]})["device_type"], "computer")
+        windows = classify({"ttl": 128})
+        self.assertEqual((windows["device_type"], windows["type_confident"]), ("computer", False))
+        private = classify({"private": True, "ttl": 64})
+        self.assertEqual((private["device_type"], private["type_confident"]), ("phone", False))
+        self.assertEqual(classify({})["device_type"], "unknown")
+        unnamed = format_observation({"self": "192.168.1.12", "gateway": "192.168.1.1",
+                                      "peers": [{"ip": "192.168.1.9", "state": "Stale", "private": True}]})
+        self.assertEqual(unnamed["devices"][2]["name"], "Phone")
+        self.assertNotIn("private", unnamed["devices"][2])

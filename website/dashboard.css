@@ -178,3 +178,31 @@ footer { padding-top: 8px; }
 .scan-result { font-size: 12px; color: var(--muted); text-align: right; max-width: 260px; }
 .scan-result:empty { display: none; }
 #devices .panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+
+/* Device types: icons, chips, filters */
+.device-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.device-summary div { border-left: 3px solid var(--line); }
+.device-summary .sum-phone { border-left-color: var(--coral); }
+.device-summary .sum-computer { border-left-color: var(--violet); }
+.device-summary .sum-other { border-left-color: #b9b6cc; }
+.device-summary .sum-virtual { border-left-color: #e08fd0; }
+.device-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.device-filters button { border: 1px solid var(--line); background: var(--paper); color: var(--muted); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.device-filters button.active { background: var(--violet); border-color: var(--violet); color: #fff; }
+.device-row[hidden] { display: none !important; }
+.device-name { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.type-icon { flex: 0 0 auto; width: 30px; height: 30px; padding: 6px; border-radius: 9px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; background: var(--violet-soft); color: var(--violet); }
+.type-phone .type-icon { background: var(--coral-soft); color: #d2603f; }
+.type-router .type-icon { background: var(--teal-soft); color: #13866f; }
+.type-tv .type-icon { background: #fff6e3; color: #a7700b; }
+.type-unknown .type-icon { background: #f1f0f6; color: #7d7a93; }
+.type-virtual .type-icon { background: #fbeefa; color: #b24fa0; }
+.device-type-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.device-type-cell small { font-size: 11px; color: #9a99b0; line-height: 1.3; }
+.type-phone .device-kind { background: var(--coral-soft); color: #c4553b !important; }
+.type-computer .device-kind { background: var(--violet-soft); color: var(--violet) !important; }
+.type-tv .device-kind { background: #fff6e3; color: #a7700b !important; }
+.type-unknown .device-kind { background: #f1f0f6; color: #6c6b85 !important; }
+.type-virtual .device-kind { background: #fbeefa; color: #b24fa0 !important; }
+@media (max-width: 790px) { .device-summary { grid-template-columns: 1fr 1fr; } }
+.route-overview .device-filters,.route-overview .device-type-cell small { display: none; }

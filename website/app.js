@@ -157,6 +157,20 @@
   }
   $("scan-devices-button").addEventListener("click", scanDevices);
 
+  let deviceFilter = "all";
+  function applyDeviceFilter() {
+    for (const row of document.querySelectorAll("#device-list .device-row"))
+      row.hidden = deviceFilter !== "all" && row.dataset.group !== deviceFilter
+        && !(deviceFilter === "other" && row.classList.contains("device-gateway"));
+  }
+  for (const button of document.querySelectorAll(".device-filters button")) {
+    button.addEventListener("click", () => {
+      deviceFilter = button.dataset.filter;
+      for (const other of document.querySelectorAll(".device-filters button")) other.classList.toggle("active", other === button);
+      applyDeviceFilter();
+    });
+  }
+
   function renderDevices(data) {
     $("device-list").classList.remove("is-loading");
     $("neighbor-count").classList.remove("is-loading");
@@ -169,27 +183,46 @@
       const lan = data.devices.filter((d) => d.kind === "neighbor").length;
       $("scan-result").textContent = `Last scan probed ${data.last_scan.probed} addresses · ${lan} other device${lan === 1 ? "" : "s"} on the LAN`;
     }
-    const kindLabel = { self: "This laptop", gateway: "Gateway", neighbor: "LAN device", virtual: "Virtual agent" };
-    for (const device of data.devices) {
+    const icons = window.BandwidthIcons;
+    const order = { self: 0, gateway: 1, phone: 2, computer: 3, tv: 4, unknown: 5, virtual: 6 };
+    const typeOf = (d) => d.kind === "virtual" ? "virtual" : d.device_type || "unknown";
+    const rank = (d) => order[d.kind] ?? order[typeOf(d)] ?? 9;
+    const devices = [...data.devices].sort((a, b) => rank(a) - rank(b));
+    for (const device of devices) {
+      const type = typeOf(device);
       const row = document.createElement("div");
-      row.className = `device-row device-${device.kind || "other"}`;
+      row.className = `device-row device-${device.kind || "other"} type-${type}`;
+      row.dataset.group = type === "phone" || type === "computer" || type === "virtual" ? type : "other";
       const name = document.createElement("strong");
-      name.textContent = device.name;
+      name.className = "device-name";
+      name.innerHTML = icons.svg(type);
+      name.append(device.name);
       const address = document.createElement("span");
       address.className = "device-address";
       address.textContent = device.address || "—";
       const kind = document.createElement("span");
-      kind.className = "device-kind";
-      kind.textContent = kindLabel[device.kind] || "Other";
+      kind.className = "device-type-cell";
+      const chip = document.createElement("span");
+      chip.className = "device-kind";
+      chip.textContent = device.kind === "self" ? "This laptop" : icons.label(type);
+      kind.append(chip);
+      if (device.type_basis && device.kind === "neighbor") {
+        const basis = document.createElement("small");
+        basis.textContent = `${device.type_confident ? "" : "likely · "}${device.type_basis}`;
+        kind.append(basis);
+      }
       const status = document.createElement("span");
       status.className = "device-status";
       status.textContent = device.status;
       row.append(name, address, kind, status);
       list.append(row);
     }
-    $("device-total").textContent = data.devices.length;
-    $("device-lan").textContent = data.devices.filter((d) => d.kind === "neighbor" || d.kind === "gateway").length;
+    const neighborsOf = (type) => data.devices.filter((d) => d.kind === "neighbor" && d.device_type === type).length;
+    $("device-phones").textContent = neighborsOf("phone");
+    $("device-computers").textContent = neighborsOf("computer") + data.devices.filter((d) => d.kind === "self").length;
+    $("device-other").textContent = neighborsOf("tv") + neighborsOf("unknown");
     $("device-virtual").textContent = data.devices.filter((d) => d.kind === "virtual").length;
+    applyDeviceFilter();
     networkCanvas.setDevices(data.devices);
     const neighbors = data.devices.filter((device) => device.kind === "neighbor");
     $("neighbor-count").textContent = `${neighbors.length} observed`;

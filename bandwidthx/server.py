@@ -24,6 +24,7 @@ from .payments import (
 )
 from .network import LocalNetworkObserver
 from .telemetry import HostTelemetry
+from .gate import WifiGate
 
 
 WEBSITE = Path(__file__).resolve().parent.parent / "website"
@@ -36,6 +37,7 @@ ASSETS = {
     "/app/market": ("index.html", "text/html; charset=utf-8"),
     "/app/payments": ("index.html", "text/html; charset=utf-8"),
     "/app/guardrails": ("index.html", "text/html; charset=utf-8"),
+    "/app/wifi": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/studio-theme.css": ("studio-theme.css", "text/css; charset=utf-8"),
@@ -56,6 +58,10 @@ def _init_state(target, store_path: str | Path, key_path: str | Path | None) -> 
     target.market = MarketService(controller=target.lab_controller, store=target.store)
     target.network = LocalNetworkObserver()
     target.telemetry = HostTelemetry()
+    # The gate reads only the cached device list so billing never waits on PowerShell.
+    target.gate = WifiGate(store=target.store, devices=lambda: {
+        device.get("address"): device
+        for device in (target.network._cached or {}).get("devices", []) if device.get("address")})
 
 
 class HostedState:
@@ -85,6 +91,7 @@ class MarketHTTPServer(ThreadingHTTPServer):
         self.market.expire_leases()
 
     def server_close(self) -> None:
+        self.gate.stop()
         self.lab.__exit__(None, None, None)
         self.store.close()
         super().server_close()
@@ -174,6 +181,8 @@ class MarketHandler(BaseHTTPRequestHandler):
                 self._json(200, lookup_testnet_account(raw_account))
             except ValueError as exc:
                 self._json(400, {"error": str(exc)})
+        elif path == "/api/gate":
+            self._json(200, self.server.gate.snapshot())
         elif path == "/api/health":
             self._json(200, {"status": "ok", "mode": "simulation",
                              "hosted": bool(self.server.hosted)})
@@ -185,14 +194,14 @@ class MarketHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
-        if path not in ("/api/round", "/api/reset", "/api/agent/bid", "/api/auto/round", "/api/pricing", "/api/wallet", "/api/devices/scan"):
+        if path not in ("/api/round", "/api/reset", "/api/agent/bid", "/api/auto/round", "/api/pricing", "/api/wallet", "/api/devices/scan", "/api/gate"):
             self._json(404, {"error": "not found"})
             return
         # Browser calls must be same-origin. This is a local demo safeguard,
         # not device authentication; real agents will need signed requests.
         if self.server.hosted:
             self.server.market.expire_leases()
-            if path in ("/api/agent/bid", "/api/wallet", "/api/devices/scan"):
+            if path in ("/api/agent/bid", "/api/wallet", "/api/devices/scan", "/api/gate"):
                 self._json(403, {"error": "disabled in the hosted demo; run the app locally"})
                 return
         origin = self.headers.get("Origin")
@@ -236,6 +245,27 @@ class MarketHandler(BaseHTTPRequestHandler):
                 result = self.server.market.clear_auto_round(
                     meeting_active=data["meeting_active"], measurements=measurements
                 )
+            elif path == "/api/gate":
+                gate = self.server.gate
+                action = data.get("action")
+                if action == "start":
+                    try:
+                        gate.start(port=8888)
+                    except OSError as exc:
+                        self._json(503, {"error": f"could not open proxy port 8888: {exc}"})
+                        return
+                elif action == "stop":
+                    gate.stop()
+                elif action == "capacity":
+                    gate.set_capacity(data.get("capacity_mbps"))
+                elif action == "client":
+                    gate.update_client(
+                        str(data.get("ip", "")),
+                        top_up=data.get("top_up"), empty=data.get("empty") is True,
+                        priority=data["priority"] if "priority" in data else "unchanged")
+                else:
+                    raise ValueError("action must be start, stop, capacity or client")
+                result = gate.snapshot()
             elif path == "/api/devices/scan":
                 if data:
                     raise ValueError("scan takes no fields")

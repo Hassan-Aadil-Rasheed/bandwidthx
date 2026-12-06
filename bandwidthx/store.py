@@ -288,6 +288,21 @@ class AuditStore:
             "counterparty_verified": False,
         }
 
+    def record_audit_event(self, event: dict) -> str:
+        """Append an event (such as an x402 receipt) to the hash chain."""
+        with self._lock, self._db:
+            previous = self._db.execute(
+                "SELECT event_hash FROM audit_events ORDER BY event_id DESC LIMIT 1"
+            ).fetchone()
+            previous_hash = previous[0] if previous else "0" * 64
+            event_json = _canonical(event)
+            event_hash = sha256((previous_hash + event_json).encode("utf-8")).hexdigest()
+            self._db.execute(
+                "INSERT INTO audit_events(event_json,previous_hash,event_hash) VALUES (?,?,?)",
+                (event_json, previous_hash, event_hash),
+            )
+            return event_hash
+
     def audit_integrity(self) -> bool:
         with self._lock:
             previous = "0" * 64

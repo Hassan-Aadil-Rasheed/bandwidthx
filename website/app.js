@@ -702,6 +702,7 @@
     "/app/devices": ["Devices", "devices"],
     "/app/market": ["Market", "market"],
     "/app/payments": ["Payments", "payments"],
+    "/app/wifi": ["Wi-Fi gate", "wifi"],
     "/app/guardrails": ["Guardrails", "policies"]
   };
   const route = routes[location.pathname] || routes["/app"];
@@ -714,7 +715,8 @@
     devices: ["Devices", "Devices on this Wi-Fi from the laptop's network cache and an optional scan, plus the virtual test agents."],
     market: ["Market", "Set bids, clear rounds and measure how the agents share extra bandwidth above a baseline."],
     payments: ["Payments", "Price per GB, local usage quotes, the Hedera Testnet wallet and confirmed settlement, kept separate."],
-    policies: ["Guardrails", "The baseline, caps and budgets every market round must respect."]
+    policies: ["Guardrails", "The baseline, caps and budgets every market round must respect."],
+    wifi: ["Wi-Fi gate", "Phones on this Wi-Fi pay per megabyte over x402, and the gate shares bandwidth by task priority."]
   }[route[1]];
   if (routeIntro) {
     $("page-title").textContent = routeIntro[0];
@@ -732,6 +734,106 @@
     if (used) $("kpi-capacity").textContent = used.textContent.replace(/\s*\/.*$/, "") + " Mbps";
   }
   setInterval(syncKpis, 1000);
+
+  // ---- Wi-Fi gate -------------------------------------------------------
+  const seenReceipts = new Set();
+  let gateState = null;
+  const credits = (milli) => (milli / 1000).toFixed(3);
+  const mb = (bytes) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(2)} GB` : `${(bytes / 1e6).toFixed(1)} MB`;
+  const ago = (t) => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`; };
+
+  function renderGate(data) {
+    gateState = data;
+    const icons = window.BandwidthIcons;
+    $("gate-toggle").textContent = data.running ? "Stop Wi-Fi gate" : "Start Wi-Fi gate";
+    $("gate-toggle").classList.toggle("is-running", data.running);
+    $("gate-address").textContent = data.running ? `${data.lan_ip || "this laptop"} : ${data.port}` : "Gate is off";
+    if (document.activeElement !== $("gate-capacity")) {
+      $("gate-capacity").value = data.capacity_mbps;
+      $("gate-capacity-value").textContent = `${data.capacity_mbps} Mbps`;
+    }
+    const active = data.clients.filter((c) => c.connections > 0);
+    $("gate-devices").textContent = data.clients.length;
+    $("gate-devices-sub").textContent = active.length ? `${active.length} active now` : "none active";
+    $("gate-throughput").textContent = data.throughput_mbps.toFixed(2);
+    $("gate-payments").textContent = data.payments_count;
+    $("gate-payments-sub").textContent = `${credits(data.payments_millicredits)} test credits`;
+    $("gate-price").textContent = credits(data.price_per_mb_millicredits);
+    $("gate-legend").innerHTML = Object.entries(data.tasks).map(([task, t]) =>
+      `<span class="task-${task}">${t.label} <b>×${t.weight}</b></span>`).join("");
+
+    const list = $("gate-clients");
+    if (!data.clients.length) {
+      list.innerHTML = `<p class="gate-empty">${data.running ? "Waiting for a phone to use the proxy…" : "Start the gate, then set a phone's Wi-Fi proxy to this laptop."}</p>`;
+    } else {
+      list.innerHTML = data.clients.map((c) => {
+        const share = data.capacity_mbps ? Math.min(100, 100 * c.allocated_mbps / data.capacity_mbps) : 0;
+        const flows = c.flows.filter((f) => f.connections > 0).map((f) => `
+          <div class="gate-flow task-${f.task}">
+            <span class="gate-flow-name">${f.label}</span>
+            <span class="gate-flow-bar"><i style="width:${Math.min(100, 100 * f.allocated_mbps / data.capacity_mbps)}%"></i></span>
+            <span class="gate-flow-rate">${f.throughput_mbps.toFixed(2)} / ${f.allocated_mbps.toFixed(2)} Mbps</span>
+            <span class="gate-flow-hosts">${f.hosts.map((h) => h.replace(/[<>&"]/g, "")).join(" · ")}</span>
+          </div>`).join("") || `<div class="gate-flow idle">Idle</div>`;
+        const choices = [["", "Auto"], ...Object.entries(data.tasks).map(([k, t]) => [k, t.label])].map(([k, label]) =>
+          `<button type="button" data-ip="${c.ip}" data-priority="${k}" class="${(c.priority || "") === k ? "active" : ""}">${label}</button>`).join("");
+        return `
+          <article class="gate-client type-${c.device_type}${c.blocked ? " is-blocked" : ""}">
+            <header>
+              ${icons.svg(c.device_type)}
+              <div><strong>${c.name.replace(/[<>&"]/g, "")}</strong><span>${c.ip} · ${c.connections} connection${c.connections === 1 ? "" : "s"}</span></div>
+              <div class="gate-share"><strong>${c.allocated_mbps.toFixed(2)}</strong><span>Mbps · ${share.toFixed(0)}% share</span></div>
+            </header>
+            ${flows}
+            <footer>
+              <span>Wallet <b>${credits(c.wallet_millicredits)}</b></span>
+              <span>Paid <b>${credits(c.paid_millicredits)}</b> in ${c.payments} x402 payments</span>
+              <span>Used <b>${mb(c.bytes_total)}</b></span>
+              ${c.blocked ? `<span class="gate-blocked">Out of credit · HTTP 402</span>` : ""}
+            </footer>
+            <div class="gate-actions"><span>Priority</span>${choices}
+              <button type="button" class="gate-topup" data-ip="${c.ip}" data-topup="50">+0.050 credits</button>
+              <button type="button" class="gate-empty-wallet" data-ip="${c.ip}">Empty wallet</button></div>
+          </article>`;
+      }).join("");
+    }
+
+    const feed = $("gate-feed");
+    if (!data.feed.length) {
+      feed.innerHTML = `<li class="gate-empty">Waiting for the first payment…</li>`;
+    } else {
+      feed.innerHTML = data.feed.map((p) => {
+        const fresh = !seenReceipts.has(p.receipt);
+        return `<li class="${fresh && seenReceipts.size ? "fresh" : ""}">
+          ${icons.svg(p.device_type)}
+          <div><strong>${p.name.replace(/[<>&"]/g, "")} paid ${credits(p.amount_millicredits)}</strong>
+          <span>1 MB · x402 receipt <code>${p.receipt.slice(0, 10)}…</code> · ${ago(p.time)}</span></div>
+          <em>+${credits(p.amount_millicredits)}</em></li>`;
+      }).join("");
+      for (const p of data.feed) seenReceipts.add(p.receipt);
+    }
+  }
+
+  async function loadGate() {
+    try { renderGate(await request("/api/gate")); } catch { /* gate view stays as is */ }
+  }
+  async function gateAction(body) {
+    try { renderGate(await request("/api/gate", body)); } catch (error) { setError(error.message); }
+  }
+  $("gate-toggle").addEventListener("click", () => gateAction({ action: gateState?.running ? "stop" : "start" }));
+  $("gate-capacity").addEventListener("input", (e) => { $("gate-capacity-value").textContent = `${e.target.value} Mbps`; });
+  $("gate-capacity").addEventListener("change", (e) => gateAction({ action: "capacity", capacity_mbps: Number(e.target.value) }));
+  $("gate-clients").addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    if (button.dataset.priority !== undefined)
+      gateAction({ action: "client", ip: button.dataset.ip, priority: button.dataset.priority || null });
+    else if (button.dataset.topup)
+      gateAction({ action: "client", ip: button.dataset.ip, top_up: Number(button.dataset.topup) });
+    else if (button.classList.contains("gate-empty-wallet"))
+      gateAction({ action: "client", ip: button.dataset.ip, empty: true });
+  });
+  if (route[1] === "wifi") { loadGate(); setInterval(loadGate, 1000); }
   request("/api/health").then((health) => {
     if (health.hosted) $("hosted-banner").hidden = false;
   }).catch(() => {});

@@ -14,6 +14,8 @@
   const TYPE_LABEL = {phone: "Phone", computer: "Laptop / PC", tv: "TV / media", unknown: "Unknown", router: "Router", virtual: "Virtual agent"};
   const TYPE_COLOR = {phone: "#ff9b78", computer: "#a99fff", tv: "#f4c46b", unknown: "#a7a3bb", router: "#5fd3bb", internet: "#c8bfff"};
   const TYPE_ORDER = {phone: 0, computer: 1, tv: 2, unknown: 3};
+  // Drives LAN-device marks at a steady, moderate pace. Not a measurement.
+  const ILLUSTRATIVE_MBPS = 0.08;
   window.BandwidthIcons = {
     svg(type) {
       return `<svg class="type-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[type] || ICONS.unknown}"/></svg>`;
@@ -35,6 +37,7 @@
       this.traffic = {rx: 0, tx: 0};
       this.measured = false;
       this.phase = 0;
+      this.clock = 0;
       this.lastFrame = 0;
       this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.setupEvents();
@@ -48,12 +51,16 @@
 
     // Moving marks follow the adapter's measured rates: faster and denser as
     // Mbps rise, still when the counters read zero. They are not packets.
+    // LAN device links carry teal marks at one fixed, illustrative speed: the
+    // laptop cannot see other devices' traffic, so their speed never varies.
     tick(time) {
       requestAnimationFrame((next) => this.tick(next));
-      const moving = !this.reducedMotion && !document.hidden && (this.traffic.rx > 0 || this.traffic.tx > 0);
-      if (!moving) { this.lastFrame = time; return; }
+      const flowing = this.traffic.rx > 0 || this.traffic.tx > 0;
+      const peers = this.nodes.some((node) => node.kind === "neighbor");
+      if (this.reducedMotion || document.hidden || !(flowing || peers)) { this.lastFrame = time; return; }
       if (time - this.lastFrame < 33) return;
-      this.phase += Math.min(0.1, (time - this.lastFrame) / 1000);
+      if (flowing) this.phase += Math.min(0.1, (time - this.lastFrame) / 1000);
+      this.clock = time / 1000;
       this.lastFrame = time;
       this.draw();
     }
@@ -76,6 +83,7 @@
       for (const [index, device] of neighbors.entries()) {
         base.push({id: `peer:${device.address}`, kind: "neighbor", name: device.name || "LAN device", address: device.address,
           type: device.device_type || "unknown", basis: device.type_basis, confident: device.type_confident,
+          status: device.status || "seen recently", fresh: /^(reachable|answered)/.test(device.status || ""),
           x: mobile ? (neighbors.length === 1 ? 80 : 80 + (index % 2) * 180) : 105 + (index % 5) * 145,
           y: mobile ? (neighbors.length === 1 ? 415 : 545 + Math.floor(index / 2) * 120) : 325 + Math.floor(index / 5) * 120});
       }
@@ -166,7 +174,7 @@
       if (!node) return;
       const detail = node.kind === "self"
         ? `Measured Wi-Fi traffic · ${this.traffic.rx.toFixed(3)} Mbps receive, ${this.traffic.tx.toFixed(3)} Mbps send`
-        : node.kind === "neighbor" ? `${TYPE_LABEL[node.type] || "Unknown"}${node.confident ? "" : " (likely)"} · ${node.basis || "no identifying signal"} · traffic unknown`
+        : node.kind === "neighbor" ? `${TYPE_LABEL[node.type] || "Unknown"}${node.confident ? "" : " (likely)"} · ${node.basis || "no identifying signal"} · ${node.status} · traffic not measured (teal marks are illustrative)`
         : node.kind === "gateway" ? "Default route · router-wide traffic unavailable"
         : "Upstream path · traffic unavailable";
       this.selection.textContent = `${node.name} (${node.address}) — ${detail}`;
@@ -195,8 +203,13 @@
       this.drawFlow(laptop, gateway, -7, this.traffic.tx, "#a99fff", 1);
       this.drawFlow(internet, gateway, -7, this.traffic.rx, "#ff9b78", 0.45);
       this.drawFlow(gateway, internet, -7, this.traffic.tx, "#a99fff", 0.45);
-      for (const peer of this.nodes.filter((node) => node.kind === "neighbor"))
+      for (const [index, peer] of this.nodes.filter((node) => node.kind === "neighbor").entries()) {
         this.drawLink(gateway, peer, true, "#6b647f");
+        // Fixed illustrative rate, both directions; staggered per device.
+        const alpha = peer.fresh ? 0.95 : 0.6, clock = this.clock + index * 0.37;
+        this.drawFlow(gateway, peer, -4, ILLUSTRATIVE_MBPS, "#5fd3bb", alpha, clock, 2);
+        this.drawFlow(peer, gateway, -4, ILLUSTRATIVE_MBPS, "#b4f0e2", alpha * 0.8, clock, 2);
+      }
       for (const node of this.nodes) this.drawNode(node);
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
       ctx.fillStyle = "#aaa5c4";
@@ -204,8 +217,8 @@
       const wide = view.width >= 620;
       ctx.fillText(wide ? "Moving marks · measured laptop Wi-Fi rate (coral in, violet out), not captured packets"
         : "Moving marks · measured rate, not packets", 15, view.height - 28);
-      ctx.fillText(wide ? "Solid link · measured adapter · dashed links · path inferred, per-device traffic unknown"
-        : "Dashed links · path inferred", 15, view.height - 12);
+      ctx.fillText(wide ? "Teal marks · illustrative only, fixed speed · per-device traffic is not measured"
+        : "Teal marks · illustrative, not measured", 15, view.height - 12);
     }
 
     drawLink(from, to, dashed, color) {
@@ -220,7 +233,7 @@
       ctx.setLineDash([]);
     }
 
-    drawFlow(from, to, offset, mbps, color, alpha) {
+    drawFlow(from, to, offset, mbps, color, alpha, clock = this.phase, width = 3) {
       if (!(mbps > 0)) return;
       const {ctx} = this;
       const dx = to.x - from.x, dy = to.y - from.y, length = Math.hypot(dx, dy);
@@ -231,14 +244,14 @@
       const level = Math.log10(1 + mbps * 10);          // 0.01 Mbps ≈ 0.04, 10 Mbps ≈ 2
       const speed = 45 + 55 * level;                     // world units per second
       const spacing = Math.max(18, 58 - 18 * level);
-      const shift = (this.phase * speed) % spacing;
+      const shift = (clock * speed) % spacing;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.lineCap = "round";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = width;
       ctx.shadowColor = color;
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = 2 * width;
       ctx.beginPath();
       for (let d = start + shift; d < end - 8; d += spacing) {
         ctx.moveTo(from.x + ux * d + nx, from.y + uy * d + ny);

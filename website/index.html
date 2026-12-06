@@ -22,6 +22,7 @@
         <a class="nav-link" href="/app/network"><span class="nav-icon">⌁</span> Live network</a>
         <a class="nav-link" href="/app/devices"><span class="nav-icon">▦</span> Devices</a>
         <a class="nav-link" href="/app/market"><span class="nav-icon">≋</span> Market</a>
+        <a class="nav-link" href="/app/wifi"><span class="nav-icon">⌬</span> Wi-Fi gate</a>
         <a class="nav-link" href="/app/payments"><span class="nav-icon">◈</span> Payments</a>
         <a class="nav-link" href="/app/guardrails"><span class="nav-icon">◇</span> Guardrails</a>
       </nav>
@@ -44,6 +45,42 @@
         <section class="intro" aria-labelledby="page-title">
           <div><p class="eyebrow">AUTONOMOUS BANDWIDTH MARKET</p><h1 id="page-title">Overview</h1><p class="intro-copy">Live laptop traffic, the bandwidth market and usage accounting at a glance.</p></div>
           <div class="intro-status"><span class="pulse-dot"></span><div><strong>Sandbox scenario</strong><span>10 Mbps controlled link</span></div></div>
+        </section>
+
+        <section id="wifi-gate" class="gate" aria-labelledby="gate-title">
+          <div class="panel gate-hero">
+            <div class="gate-hero-text">
+              <p class="section-kicker">PAY-AS-YOU-GO WI-FI</p>
+              <h2 id="gate-title">Every megabyte paid over x402. Every device throttled by what it is doing.</h2>
+              <ol class="gate-steps">
+                <li>Click <strong>Start Wi-Fi gate</strong> (allow Python on private networks if Windows asks).</li>
+                <li>On each phone: Wi-Fi settings → this network → Proxy → <strong>Manual</strong>, host and port below.</li>
+                <li>Open <strong>http://bandwidthx.gate</strong> on the phone to see its bill and say what it is doing.</li>
+              </ol>
+            </div>
+            <div class="gate-controls">
+              <div class="gate-address"><span>Proxy address</span><strong id="gate-address">Gate is off</strong></div>
+              <button id="gate-toggle" class="button-primary" type="button">Start Wi-Fi gate</button>
+              <label class="gate-capacity"><span>Shared capacity <strong id="gate-capacity-value">8 Mbps</strong></span><input id="gate-capacity" type="range" min="2" max="50" step="1" value="8"></label>
+            </div>
+          </div>
+          <div class="gate-kpis">
+            <div><span>Devices on the gate</span><strong id="gate-devices">0</strong><small id="gate-devices-sub">none connected</small></div>
+            <div><span>Live throughput</span><strong id="gate-throughput">0.00</strong><small>Mbps through the gate</small></div>
+            <div class="gate-kpi-pay"><span>x402 payments received</span><strong id="gate-payments">0</strong><small id="gate-payments-sub">0.000 test credits</small></div>
+            <div><span>Price</span><strong id="gate-price">—</strong><small>test credits per MB</small></div>
+          </div>
+          <div class="gate-grid">
+            <div class="panel">
+              <div class="panel-heading"><div><p class="section-kicker">PRIORITY THROTTLING</p><h2>Who gets the bandwidth</h2></div></div>
+              <div id="gate-legend" class="gate-legend"></div>
+              <div id="gate-clients" class="gate-clients"><p class="gate-empty">No device has used the gate yet.</p></div>
+            </div>
+            <div class="panel">
+              <div class="panel-heading"><div><p class="section-kicker">LIVE x402 FEED</p><h2>Payments received</h2></div><span class="panel-meta">TEST CREDITS · NOT ON-CHAIN</span></div>
+              <ol id="gate-feed" class="gate-feed"><li class="gate-empty">Waiting for the first payment…</li></ol>
+            </div>
+          </div>
         </section>
 
         <section class="kpi-strip" aria-label="Key figures">

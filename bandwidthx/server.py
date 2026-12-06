@@ -8,13 +8,19 @@ import argparse
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .service import MarketService
 from .lab import LabController, TrafficLab
 from .store import AuditStore
 from .auth import AgentAuth, AuthError
-from .payments import check_facilitator, check_merchant
+from .payments import (
+    HEDERA_TESTNET_CHAIN,
+    check_facilitator,
+    check_merchant,
+    lookup_testnet_account,
+    validate_public_address,
+)
 from .network import LocalNetworkObserver
 from .telemetry import HostTelemetry
 
@@ -118,6 +124,20 @@ class MarketHandler(BaseHTTPRequestHandler):
         elif path == "/api/ledger":
             self._json(200, {**self.server.store.ledger_summary(),
                              "settlement": self.server.store.settlement_readiness()})
+        elif path == "/api/wallet":
+            self._json(200, {
+                "accounts": self.server.store.wallet_accounts(),
+                "chain": HEDERA_TESTNET_CHAIN,
+                "merchant": check_merchant(),
+                "private_keys_accepted": False,
+            })
+        elif path == "/api/wallet/lookup":
+            query = parse_qs(urlsplit(self.path).query)
+            raw_account = query.get("account", [""])[0]
+            try:
+                self._json(200, lookup_testnet_account(raw_account))
+            except ValueError as exc:
+                self._json(400, {"error": str(exc)})
         elif path == "/api/health":
             self._json(200, {"status": "ok", "mode": "simulation"})
         elif path in ASSETS:
@@ -128,7 +148,7 @@ class MarketHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
-        if path not in ("/api/round", "/api/reset", "/api/agent/bid", "/api/auto/round", "/api/pricing"):
+        if path not in ("/api/round", "/api/reset", "/api/agent/bid", "/api/auto/round", "/api/pricing", "/api/wallet"):
             self._json(404, {"error": "not found"})
             return
         # Browser calls must be same-origin. This is a local demo safeguard,
@@ -156,6 +176,17 @@ class MarketHandler(BaseHTTPRequestHandler):
                     raise ValueError("pricing requires price_per_gb")
                 result = {"price_per_gb": self.server.store.set_price_per_gb(data["price_per_gb"]),
                           "unit": "test_credits", "payment_status": "demo_only"}
+            elif path == "/api/wallet":
+                if set(data) != {"buyer_account", "seller_account"}:
+                    raise ValueError("wallet requires buyer_account and seller_account")
+                buyer = validate_public_address(data["buyer_account"], allow_empty=True)
+                seller = validate_public_address(data["seller_account"], allow_empty=True)
+                result = {
+                    "accounts": self.server.store.set_wallet_accounts(
+                        buyer_account=buyer, seller_account=seller
+                    ),
+                    "private_keys_accepted": False,
+                }
             elif path == "/api/auto/round":
                 if set(data) != {"meeting_active"}:
                     raise ValueError("automatic round requires meeting_active")

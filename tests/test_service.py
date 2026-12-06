@@ -200,6 +200,27 @@ class HTTPTests(unittest.TestCase):
         self.assertFalse(ledger["counterparty_verified"])
         self.request_json("/api/reset", {})
 
+    def test_wallet_endpoints_store_public_ids_and_reject_invalid_values(self):
+        initial = self.request_json("/api/wallet")
+        self.assertFalse(initial["private_keys_accepted"])
+        self.assertEqual(initial["chain"]["chain_id"], 296)
+        saved = self.request_json("/api/wallet", {
+            "buyer_account": "0.0.1001",
+            "seller_account": "0x1234567890abcdef1234567890abcdef12345678",
+        })
+        self.assertEqual(saved["accounts"]["buyer_account"], "0.0.1001")
+        self.assertEqual(self.request_json("/api/wallet")["accounts"]["seller_account"],
+                         "0x1234567890abcdef1234567890abcdef12345678")
+        with self.assertRaises(HTTPError) as bad_save:
+            self.request_json("/api/wallet", {
+                "buyer_account": "0x" + "f" * 64,
+                "seller_account": "",
+            })
+        self.assertEqual(bad_save.exception.code, 400)
+        with self.assertRaises(HTTPError) as bad_lookup:
+            self.request_json("/api/wallet/lookup?account=not-valid")
+        self.assertEqual(bad_lookup.exception.code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

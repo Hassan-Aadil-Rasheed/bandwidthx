@@ -8,7 +8,7 @@
   let telemetryBusy = false;
   const networkCanvas = new window.BandwidthCanvas($("network-canvas"), $("canvas-selection"));
   for (const id of ["network-status", "device-list", "neighbor-count", "history-list",
-                    "live-payment-note", "integration-status", "settlement-status", "ledger-status"])
+                    "live-payment-note", "integration-status", "settlement-status", "ledger-status", "wallet-status"])
     $(id).classList.add("is-loading");
   $("canvas-zoom-in").addEventListener("click", () => networkCanvas.zoomBy(0.2));
   $("canvas-zoom-out").addEventListener("click", () => networkCanvas.zoomBy(-0.2));
@@ -165,6 +165,94 @@
   async function loadPricing() {
     const data = await request("/api/pricing");
     $("price-per-gb").value = data.price_per_gb;
+  }
+
+  let walletChainConfig = {
+    name: "Hedera Testnet",
+    chain_id: 296,
+    chain_id_hex: "0x128",
+    rpc_url: "https://testnet.hashio.io/api",
+    explorer_url: "https://hashscan.io/testnet",
+    currency_symbol: "HBAR"
+  };
+  let connectedWalletAddress = "";
+
+  function shortAddress(address) {
+    return address && address.length > 14 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address;
+  }
+
+  function chainLabel(chainIdHex) {
+    if (!chainIdHex) return "—";
+    const id = parseInt(chainIdHex, 16);
+    if (id === 296) return "Hedera Testnet (296)";
+    if (id === 295) return "Hedera Mainnet (295)";
+    if (id === 1) return "Ethereum Mainnet (1)";
+    if (id === 84532) return "Base Sepolia (84532)";
+    return Number.isNaN(id) ? String(chainIdHex) : `Chain ID ${id}`;
+  }
+
+  async function refreshBrowserWallet(promptUser = false) {
+    const provider = window.ethereum;
+    if (!provider || typeof provider.request !== "function") {
+      connectedWalletAddress = "";
+      $("wallet-address").textContent = "No browser wallet";
+      $("wallet-network").textContent = "—";
+      $("wallet-balance").textContent = "—";
+      $("wallet-switch-btn").hidden = true;
+      $("wallet-disconnect-btn").hidden = true;
+      $("wallet-status").textContent = promptUser
+        ? "No browser wallet extension detected (e.g. MetaMask or HashPack). You can still enter public Hedera IDs below."
+        : "No browser wallet detected. You can enter public Hedera Testnet IDs below.";
+      return;
+    }
+    const method = promptUser ? "eth_requestAccounts" : "eth_accounts";
+    const accounts = await provider.request({ method });
+    if (!Array.isArray(accounts) || !accounts.length) {
+      connectedWalletAddress = "";
+      $("wallet-address").textContent = "Not connected";
+      $("wallet-network").textContent = "—";
+      $("wallet-balance").textContent = "—";
+      $("wallet-switch-btn").hidden = true;
+      $("wallet-disconnect-btn").hidden = true;
+      $("wallet-status").textContent = "Browser wallet detected. Click Connect browser wallet to link a public address.";
+      return;
+    }
+    connectedWalletAddress = accounts[0];
+    const [chainIdHex, balanceHex] = await Promise.all([
+      provider.request({ method: "eth_chainId" }),
+      provider.request({ method: "eth_getBalance", params: [connectedWalletAddress, "latest"] })
+    ]);
+    const onTestnet = parseInt(chainIdHex, 16) === walletChainConfig.chain_id;
+    const wei = BigInt(balanceHex || "0x0");
+    const whole = wei / 1000000000000000000n;
+    const frac = ((wei % 1000000000000000000n) / 100000000000000n).toString().padStart(4, "0");
+    const symbol = onTestnet ? "HBAR" : "native";
+    $("wallet-address").textContent = shortAddress(connectedWalletAddress);
+    $("wallet-address").title = connectedWalletAddress;
+    $("wallet-network").textContent = chainLabel(chainIdHex);
+    $("wallet-balance").textContent = `${whole}.${frac} ${symbol}`;
+    $("wallet-switch-btn").hidden = onTestnet;
+    $("wallet-disconnect-btn").hidden = false;
+    $("wallet-status").textContent = onTestnet
+      ? "Browser wallet connected on Hedera Testnet. Keys remain in your wallet; live lease settlement stays off until router delivery is verified."
+      : "Browser wallet connected. Switch to Hedera Testnet (Chain 296) for x402 testnet readiness.";
+    if (!$("wallet-buyer-input").value.trim()) $("wallet-buyer-input").value = connectedWalletAddress;
+  }
+
+  async function loadWallet() {
+    try {
+      const data = await request("/api/wallet");
+      if (data.chain) walletChainConfig = data.chain;
+      if (data.accounts) {
+        if (data.accounts.buyer_account) $("wallet-buyer-input").value = data.accounts.buyer_account;
+        if (data.accounts.seller_account) $("wallet-seller-input").value = data.accounts.seller_account;
+      }
+      await refreshBrowserWallet(false);
+    } catch {
+      $("wallet-status").textContent = "Could not load wallet configuration from the local API.";
+    } finally {
+      $("wallet-status").classList.remove("is-loading");
+    }
   }
 
   async function loadIntegrations() {
@@ -407,6 +495,137 @@
       $("measure-button").disabled = false;
     }
   });
+  $("wallet-connect-btn").addEventListener("click", async () => {
+    const btn = $("wallet-connect-btn");
+    btn.disabled = true;
+    btn.classList.add("is-loading");
+    $("wallet-status").classList.add("is-loading");
+    try {
+      await refreshBrowserWallet(true);
+    } catch (error) {
+      $("wallet-status").textContent = `Wallet connection cancelled or failed: ${error.message}`;
+    } finally {
+      $("wallet-status").classList.remove("is-loading");
+      btn.classList.remove("is-loading");
+      btn.disabled = false;
+    }
+  });
+  $("wallet-switch-btn").addEventListener("click", async () => {
+    const provider = window.ethereum;
+    if (!provider || typeof provider.request !== "function") return;
+    const btn = $("wallet-switch-btn");
+    btn.disabled = true;
+    btn.classList.add("is-loading");
+    try {
+      try {
+        await provider.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: walletChainConfig.chain_id_hex }]
+        });
+      } catch (err) {
+        if (err && err.code === 4902) {
+          await provider.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: walletChainConfig.chain_id_hex,
+              chainName: walletChainConfig.name,
+              nativeCurrency: { name: "HBAR", symbol: "HBAR", decimals: 18 },
+              rpcUrls: [walletChainConfig.rpc_url],
+              blockExplorerUrls: [walletChainConfig.explorer_url]
+            }]
+          });
+        } else {
+          throw err;
+        }
+      }
+      await refreshBrowserWallet(false);
+    } catch (error) {
+      $("wallet-status").textContent = `Could not switch network: ${error.message}`;
+    } finally {
+      btn.classList.remove("is-loading");
+      btn.disabled = false;
+    }
+  });
+  $("wallet-disconnect-btn").addEventListener("click", () => {
+    connectedWalletAddress = "";
+    $("wallet-address").textContent = "Disconnected";
+    $("wallet-address").removeAttribute("title");
+    $("wallet-network").textContent = "—";
+    $("wallet-balance").textContent = "—";
+    $("wallet-switch-btn").hidden = true;
+    $("wallet-disconnect-btn").hidden = true;
+    $("wallet-status").textContent = "Disconnected from dashboard view. Reconnect any time with Connect browser wallet.";
+  });
+  if (window.ethereum && typeof window.ethereum.on === "function") {
+    window.ethereum.on("accountsChanged", () => { refreshBrowserWallet(false).catch(() => {}); });
+    window.ethereum.on("chainChanged", () => { refreshBrowserWallet(false).catch(() => {}); });
+  }
+  $("wallet-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const btn = $("wallet-save-btn");
+    btn.disabled = true;
+    btn.classList.add("is-loading");
+    try {
+      const saved = await request("/api/wallet", {
+        buyer_account: $("wallet-buyer-input").value.trim(),
+        seller_account: $("wallet-seller-input").value.trim()
+      });
+      $("wallet-buyer-input").value = saved.accounts.buyer_account;
+      $("wallet-seller-input").value = saved.accounts.seller_account;
+      $("wallet-lookup-status").textContent = "Saved public testnet account IDs locally. No private keys stored.";
+    } catch (error) {
+      $("wallet-lookup-status").textContent = `Invalid public account: ${error.message}`;
+    } finally {
+      btn.classList.remove("is-loading");
+      btn.disabled = false;
+    }
+  });
+  $("wallet-lookup-btn").addEventListener("click", async () => {
+    const targets = [
+      ["Buyer", $("wallet-buyer-input").value.trim()],
+      ["Seller", $("wallet-seller-input").value.trim()]
+    ].filter(([, value]) => value.length > 0);
+    const out = $("wallet-lookup-status");
+    if (!targets.length) {
+      out.textContent = "Enter a public Hedera Testnet ID (0.0.x) or EVM address (0x…) first.";
+      return;
+    }
+    const btn = $("wallet-lookup-btn");
+    btn.disabled = true;
+    btn.classList.add("is-loading");
+    out.classList.add("is-loading");
+    out.textContent = "Querying Hedera Testnet Mirror Node…";
+    try {
+      const results = await Promise.all(targets.map(async ([label, account]) => {
+        const res = await request(`/api/wallet/lookup?account=${encodeURIComponent(account)}`);
+        return [label, res];
+      }));
+      out.replaceChildren();
+      results.forEach(([label, res], idx) => {
+        if (idx > 0) out.append(document.createTextNode(" · "));
+        if (!res.reachable) {
+          out.append(document.createTextNode(`${label}: Mirror Node unreachable (${res.error || "network error"})`));
+        } else if (!res.found) {
+          out.append(document.createTextNode(`${label} (${res.query}): not found on Hedera Testnet`));
+        } else {
+          out.append(document.createTextNode(`${label} ${res.account_id}: ${res.hbar_balance} HBAR (`));
+          const link = document.createElement("a");
+          link.className = "wallet-link";
+          link.href = res.hashscan_url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "HashScan ↗";
+          out.append(link, document.createTextNode(")"));
+        }
+      });
+    } catch (error) {
+      out.textContent = `Lookup failed: ${error.message}`;
+    } finally {
+      out.classList.remove("is-loading");
+      btn.classList.remove("is-loading");
+      btn.disabled = false;
+    }
+  });
   const routes = {
     "/app": ["Overview", "overview"],
     "/app/": ["Overview", "overview"],
@@ -448,6 +667,7 @@
     loadHistory().catch(() => {});
     loadDevices().catch(() => {});
     loadPricing().catch(() => {});
+    loadWallet().catch(() => {});
     loadIntegrations().catch(() => {
       $("integration-status").textContent = "Could not check Hedera payment status. Payments are not connected.";
       $("settlement-status").textContent = "Settlement eligibility unavailable.";
@@ -463,6 +683,8 @@
     $("integration-status").classList.remove("is-loading");
     $("settlement-status").classList.remove("is-loading");
     $("ledger-status").classList.remove("is-loading");
+    $("wallet-status").classList.remove("is-loading");
+    $("wallet-status").textContent = "Wallet configuration unavailable until the local API starts.";
   });
   setInterval(async () => {
     if (busy || !state) return;

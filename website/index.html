@@ -84,6 +84,32 @@
             <p id="settlement-status" class="pricing-note" role="status">Checking settlement eligibility…</p>
             <p id="ledger-status" class="pricing-note" role="status">Checking audit ledger integrity…</p>
           </section>
+          <section class="panel wallet-panel" id="wallet" aria-labelledby="wallet-title">
+            <div class="panel-heading"><div><p class="section-kicker">WALLET &amp; HEDERA TESTNET</p><h2 id="wallet-title">Wallet</h2></div><span class="panel-meta">TESTNET · READ-ONLY</span></div>
+            <p class="history-description">Connect a browser wallet or attach public Hedera Testnet IDs (<code>0.0.x</code> or <code>0x…</code>). Signing keys stay in your wallet; never enter private keys or recovery phrases. Hedera accounts require users 18+.</p>
+            <div class="wallet-actions">
+              <button type="button" class="button-primary" id="wallet-connect-btn">Connect browser wallet</button>
+              <button type="button" class="button-secondary" id="wallet-switch-btn" hidden>Switch to Hedera Testnet</button>
+              <button type="button" class="button-secondary" id="wallet-disconnect-btn" hidden>Disconnect</button>
+            </div>
+            <div class="usage-summary wallet-summary">
+              <span>Browser wallet</span><strong id="wallet-address">Not connected</strong>
+              <span>Network</span><strong id="wallet-network">—</strong>
+              <span>Native balance</span><strong id="wallet-balance">—</strong>
+            </div>
+            <form id="wallet-form" class="wallet-form">
+              <div class="wallet-fields">
+                <label><span>Buyer / payer public ID</span><input id="wallet-buyer-input" name="buyer_account" type="text" placeholder="0.0.12345 or 0x..." autocomplete="off" spellcheck="false"></label>
+                <label><span>Seller / agent public ID</span><input id="wallet-seller-input" name="seller_account" type="text" placeholder="0.0.12345 or 0x..." autocomplete="off" spellcheck="false"></label>
+              </div>
+              <div class="wallet-form-actions">
+                <button type="submit" class="button-secondary" id="wallet-save-btn">Save public IDs</button>
+                <button type="button" class="button-primary" id="wallet-lookup-btn">Check Testnet balance</button>
+              </div>
+            </form>
+            <p id="wallet-status" class="pricing-note" role="status">No browser wallet connected. Live settlement stays off until router delivery is verified.</p>
+            <p id="wallet-lookup-status" class="pricing-note" role="status"></p>
+          </section>
         </div>
 
         <section class="measurement-panel" aria-labelledby="measurement-title">

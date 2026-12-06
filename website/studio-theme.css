@@ -159,6 +159,21 @@ button:not(:disabled):active { transform: translateY(1px); }
 .payment-flow .network-label { color: #d56d54; }
 .network-scope { color: #8e8da2; }
 .route-payments .payment-flow { background: #fff5ee; }
+.route-devices #wallet,.route-network #wallet,.route-market #wallet,.route-policies #wallet { display: none; }
+.wallet-panel { grid-column: 1 / -1; }
+.route-payments .commerce-grid { grid-template-columns: 1fr 1fr; }
+.route-payments .wallet-panel { grid-column: auto; }
+.wallet-actions,.wallet-form-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+.wallet-actions button,.wallet-form-actions button { border: 1px solid #dbd9ed; border-radius: 10px; padding: 9px 13px; font-size: 13px; font-weight: 750; }
+.wallet-summary strong { overflow-wrap: anywhere; text-align: right; }
+.wallet-form { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 15px; }
+.wallet-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wallet-fields label { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+.wallet-fields input { width: 100%; border: 1px solid #d9d8e7; border-radius: 8px; padding: 9px 10px; color: var(--ink); background: #fff; font-family: 'DM Mono', monospace; font-size: 12px; }
+.wallet-fields input:focus { border-color: var(--violet); outline: 2px solid #6758db20; }
+.wallet-link { color: var(--violet); text-decoration: underline; font-weight: 600; }
+@media(max-width:900px) { .route-payments .commerce-grid { grid-template-columns: 1fr; } }
+@media(max-width:620px) { .wallet-fields { grid-template-columns: 1fr; } }
 footer { color: #aaaabc; }
 
 @media(max-width:790px) {

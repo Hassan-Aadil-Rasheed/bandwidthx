@@ -65,6 +65,10 @@ class AuditStore:
                     name TEXT PRIMARY KEY,
                     value INTEGER NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS wallet_accounts (
+                    role TEXT PRIMARY KEY,
+                    address TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS audit_events (
                     event_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     event_json TEXT NOT NULL,
@@ -89,6 +93,20 @@ class AuditStore:
             if "quoted_millicredits" not in measurement_columns:
                 self._db.execute("ALTER TABLE measurements ADD COLUMN quoted_millicredits INTEGER NOT NULL DEFAULT 0")
             self._db.execute("INSERT OR IGNORE INTO settings VALUES ('price_per_gb', 2)")
+            self._db.execute("INSERT OR IGNORE INTO wallet_accounts VALUES ('buyer', '')")
+            self._db.execute("INSERT OR IGNORE INTO wallet_accounts VALUES ('seller', '')")
+
+    def wallet_accounts(self) -> dict[str, str]:
+        with self._lock:
+            rows = self._db.execute("SELECT role, address FROM wallet_accounts").fetchall()
+            data = {row["role"]: row["address"] for row in rows}
+            return {"buyer_account": data.get("buyer", ""), "seller_account": data.get("seller", "")}
+
+    def set_wallet_accounts(self, *, buyer_account: str, seller_account: str) -> dict[str, str]:
+        with self._lock, self._db:
+            self._db.execute("UPDATE wallet_accounts SET address=? WHERE role='buyer'", (buyer_account,))
+            self._db.execute("UPDATE wallet_accounts SET address=? WHERE role='seller'", (seller_account,))
+        return {"buyer_account": buyer_account, "seller_account": seller_account}
 
     def price_per_gb(self) -> int:
         with self._lock:

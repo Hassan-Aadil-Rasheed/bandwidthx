@@ -57,7 +57,15 @@ class StoreTests(unittest.TestCase):
             reopened = AuditStore(path)
             self.assertEqual(reopened.price_per_gb(), 3)
             self.assertTrue(reopened.audit_integrity())
+            reopened.set_wallet_accounts(buyer_account="0.0.111", seller_account="0.0.222")
             reopened.close()
+
+            reopened_wallet = AuditStore(path)
+            self.assertEqual(reopened_wallet.wallet_accounts(), {
+                "buyer_account": "0.0.111",
+                "seller_account": "0.0.222",
+            })
+            reopened_wallet.close()
 
     def test_lab_verification_cannot_enter_payment_batch(self):
         store = AuditStore()
